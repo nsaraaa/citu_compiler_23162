@@ -1,0 +1,17 @@
+# CITU token stream v1
+# source: tests\test3.citu
+# line	col	type	lexeme
+1	1	KEYWORD	shuru
+2	5	KEYWORD	int
+2	9	IDENTIFIER	x
+2	11	OPERATOR	=
+2	13	PUNCTUATOR	;
+3	5	KEYWORD	agar
+3	10	PUNCTUATOR	(
+3	11	IDENTIFIER	x
+3	13	OPERATOR	>
+3	15	INT_LITERAL	1
+3	17	KEYWORD	shuru
+4	5	KEYWORD	khatam
+5	1	KEYWORD	khatam
+5	7	EOF	

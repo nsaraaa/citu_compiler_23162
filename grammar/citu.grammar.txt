@@ -1,0 +1,64 @@
+# CITU grammar
+
+PROGRAM     -> ITEMS
+ITEMS       -> ITEM ITEMS | eps
+ITEM        -> kaam RTYPE id ( PARAMS ) BLOCK
+             | shuru STMTS khatam
+             | struct id STRUCT_ITEM
+             | PTYPE id DECL_REST
+STRUCT_ITEM -> shuru FIELDS khatam
+             | id DECL_REST
+FIELDS      -> FIELD FIELDS | eps
+FIELD       -> PTYPE id FIELD_REST
+             | struct id id FIELD_REST
+FIELD_REST  -> [ intlit ] ; | ;
+
+PTYPE       -> int | float | char | bool
+RTYPE       -> PTYPE | void
+PARAMS      -> PARAM PARAMS_TAIL | eps
+PARAM       -> PTYPE id | struct id id
+PARAMS_TAIL -> , PARAM PARAMS_TAIL | eps
+BLOCK       -> shuru STMTS khatam
+STMTS       -> STMT STMTS | eps
+STMT        -> PTYPE id DECL_REST
+             | struct id id DECL_REST
+             | id ID_STMT
+             | agar ( EXPR ) BLOCK ELSE_PART
+             | jabtak ( EXPR ) BLOCK
+             | liye ( FOR_INIT ; EXPR_OPT ; FOR_UPDATE ) BLOCK
+             | nikalo ;
+             | jari ;
+             | wapas RET_VAL ;
+             | likho ( EXPR ) ;
+             | padho ( id SUFFIX ) ;
+             | BLOCK
+DECL_REST   -> [ intlit ] ; | = EXPR ; | ;
+ID_STMT     -> SUFFIX = EXPR ; | ( ARGS ) ;
+SUFFIX      -> [ EXPR ] SUFFIX | . id SUFFIX | eps
+ELSE_PART   -> warna ELSE_BODY | eps
+ELSE_BODY   -> BLOCK | agar ( EXPR ) BLOCK ELSE_PART
+FOR_INIT    -> PTYPE id = EXPR | id SUFFIX = EXPR | eps
+FOR_UPDATE  -> id SUFFIX = EXPR | eps
+EXPR_OPT    -> EXPR | eps
+RET_VAL     -> EXPR | eps
+
+EXPR        -> OR_EXPR
+OR_EXPR     -> AND_EXPR OR_TAIL
+OR_TAIL     -> ya AND_EXPR OR_TAIL | eps
+AND_EXPR    -> NOT_EXPR AND_TAIL
+AND_TAIL    -> aur NOT_EXPR AND_TAIL | eps
+NOT_EXPR    -> nahi NOT_EXPR | REL_EXPR
+REL_EXPR    -> ARITH REL_TAIL
+REL_TAIL    -> REL_OP ARITH | eps
+REL_OP      -> == | != | < | > | <= | >=
+ARITH       -> TERM ARITH_TAIL
+ARITH_TAIL  -> + TERM ARITH_TAIL | - TERM ARITH_TAIL | eps
+TERM        -> UNARY TERM_TAIL
+TERM_TAIL   -> * UNARY TERM_TAIL | / UNARY TERM_TAIL | % UNARY TERM_TAIL | eps
+UNARY       -> - UNARY | PRIMARY
+PRIMARY     -> intlit | floatlit | charlit | strlit | sach | jhoot
+             | ( EXPR )
+             | id ID_EXPR
+ID_EXPR     -> ( ARGS ) | SUFFIX
+ARGS        -> EXPR ARGS_TAIL | eps
+ARGS_TAIL   -> , EXPR ARGS_TAIL | eps

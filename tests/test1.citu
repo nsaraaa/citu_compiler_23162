@@ -1,0 +1,8 @@
+shuru
+    int i = 0;
+    karo
+    shuru
+        i = i + 1;
+    khatam
+    jabtak (i < 5);
+khatam

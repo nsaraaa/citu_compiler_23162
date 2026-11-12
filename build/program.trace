@@ -1,0 +1,811 @@
+step	action	detail
+1	expand	1: PROGRAM -> ITEMS	(lookahead struct)
+2	expand	2: ITEMS -> ITEM ITEMS	(lookahead struct)
+3	expand	6: ITEM -> struct id STRUCT_ITEM	(lookahead struct)
+4	match	struct	'struct'
+5	match	id	'Student'
+6	expand	8: STRUCT_ITEM -> shuru FIELDS khatam	(lookahead shuru)
+7	match	shuru	'shuru'
+8	expand	10: FIELDS -> FIELD FIELDS	(lookahead int)
+9	expand	12: FIELD -> PTYPE id FIELD_REST	(lookahead int)
+10	expand	16: PTYPE -> int	(lookahead int)
+11	match	int	'int'
+12	match	id	'age'
+13	expand	15: FIELD_REST -> ;	(lookahead ;)
+14	match	;	';'
+15	expand	10: FIELDS -> FIELD FIELDS	(lookahead float)
+16	expand	12: FIELD -> PTYPE id FIELD_REST	(lookahead float)
+17	expand	17: PTYPE -> float	(lookahead float)
+18	match	float	'float'
+19	match	id	'marks'
+20	expand	15: FIELD_REST -> ;	(lookahead ;)
+21	match	;	';'
+22	expand	11: FIELDS -> eps	(lookahead khatam)
+23	match	khatam	'khatam'
+24	expand	2: ITEMS -> ITEM ITEMS	(lookahead int)
+25	expand	7: ITEM -> PTYPE id DECL_REST	(lookahead int)
+26	expand	16: PTYPE -> int	(lookahead int)
+27	match	int	'int'
+28	match	id	'counter'
+29	expand	44: DECL_REST -> = EXPR ;	(lookahead =)
+30	match	=	'='
+31	expand	64: EXPR -> OR_EXPR	(lookahead intlit)
+32	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead intlit)
+33	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead intlit)
+34	expand	72: NOT_EXPR -> REL_EXPR	(lookahead intlit)
+35	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead intlit)
+36	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead intlit)
+37	expand	86: TERM -> UNARY TERM_TAIL	(lookahead intlit)
+38	expand	92: UNARY -> PRIMARY	(lookahead intlit)
+39	expand	93: PRIMARY -> intlit	(lookahead intlit)
+40	match	intlit	'0'
+41	expand	90: TERM_TAIL -> eps	(lookahead ;)
+42	expand	85: ARITH_TAIL -> eps	(lookahead ;)
+43	expand	75: REL_TAIL -> eps	(lookahead ;)
+44	expand	70: AND_TAIL -> eps	(lookahead ;)
+45	expand	67: OR_TAIL -> eps	(lookahead ;)
+46	match	;	';'
+47	expand	2: ITEMS -> ITEM ITEMS	(lookahead kaam)
+48	expand	4: ITEM -> kaam RTYPE id ( PARAMS ) BLOCK	(lookahead kaam)
+49	match	kaam	'kaam'
+50	expand	20: RTYPE -> PTYPE	(lookahead int)
+51	expand	16: PTYPE -> int	(lookahead int)
+52	match	int	'int'
+53	match	id	'add'
+54	match	(	'('
+55	expand	22: PARAMS -> PARAM PARAMS_TAIL	(lookahead int)
+56	expand	24: PARAM -> PTYPE id	(lookahead int)
+57	expand	16: PTYPE -> int	(lookahead int)
+58	match	int	'int'
+59	match	id	'a'
+60	expand	26: PARAMS_TAIL -> , PARAM PARAMS_TAIL	(lookahead ,)
+61	match	,	','
+62	expand	24: PARAM -> PTYPE id	(lookahead int)
+63	expand	16: PTYPE -> int	(lookahead int)
+64	match	int	'int'
+65	match	id	'b'
+66	expand	27: PARAMS_TAIL -> eps	(lookahead ))
+67	match	)	')'
+68	expand	28: BLOCK -> shuru STMTS khatam	(lookahead shuru)
+69	match	shuru	'shuru'
+70	expand	29: STMTS -> STMT STMTS	(lookahead wapas)
+71	expand	39: STMT -> wapas RET_VAL ;	(lookahead wapas)
+72	match	wapas	'wapas'
+73	expand	62: RET_VAL -> EXPR	(lookahead id)
+74	expand	64: EXPR -> OR_EXPR	(lookahead id)
+75	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead id)
+76	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead id)
+77	expand	72: NOT_EXPR -> REL_EXPR	(lookahead id)
+78	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead id)
+79	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead id)
+80	expand	86: TERM -> UNARY TERM_TAIL	(lookahead id)
+81	expand	92: UNARY -> PRIMARY	(lookahead id)
+82	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+83	match	id	'a'
+84	expand	102: ID_EXPR -> SUFFIX	(lookahead +)
+85	expand	50: SUFFIX -> eps	(lookahead +)
+86	expand	90: TERM_TAIL -> eps	(lookahead +)
+87	expand	83: ARITH_TAIL -> + TERM ARITH_TAIL	(lookahead +)
+88	match	+	'+'
+89	expand	86: TERM -> UNARY TERM_TAIL	(lookahead id)
+90	expand	92: UNARY -> PRIMARY	(lookahead id)
+91	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+92	match	id	'b'
+93	expand	102: ID_EXPR -> SUFFIX	(lookahead ;)
+94	expand	50: SUFFIX -> eps	(lookahead ;)
+95	expand	90: TERM_TAIL -> eps	(lookahead ;)
+96	expand	85: ARITH_TAIL -> eps	(lookahead ;)
+97	expand	75: REL_TAIL -> eps	(lookahead ;)
+98	expand	70: AND_TAIL -> eps	(lookahead ;)
+99	expand	67: OR_TAIL -> eps	(lookahead ;)
+100	match	;	';'
+101	expand	30: STMTS -> eps	(lookahead khatam)
+102	match	khatam	'khatam'
+103	expand	2: ITEMS -> ITEM ITEMS	(lookahead kaam)
+104	expand	4: ITEM -> kaam RTYPE id ( PARAMS ) BLOCK	(lookahead kaam)
+105	match	kaam	'kaam'
+106	expand	21: RTYPE -> void	(lookahead void)
+107	match	void	'void'
+108	match	id	'greet'
+109	match	(	'('
+110	expand	23: PARAMS -> eps	(lookahead ))
+111	match	)	')'
+112	expand	28: BLOCK -> shuru STMTS khatam	(lookahead shuru)
+113	match	shuru	'shuru'
+114	expand	29: STMTS -> STMT STMTS	(lookahead likho)
+115	expand	40: STMT -> likho ( EXPR ) ;	(lookahead likho)
+116	match	likho	'likho'
+117	match	(	'('
+118	expand	64: EXPR -> OR_EXPR	(lookahead strlit)
+119	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead strlit)
+120	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead strlit)
+121	expand	72: NOT_EXPR -> REL_EXPR	(lookahead strlit)
+122	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead strlit)
+123	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead strlit)
+124	expand	86: TERM -> UNARY TERM_TAIL	(lookahead strlit)
+125	expand	92: UNARY -> PRIMARY	(lookahead strlit)
+126	expand	96: PRIMARY -> strlit	(lookahead strlit)
+127	match	strlit	'"Hello from CITU\n"'
+128	expand	90: TERM_TAIL -> eps	(lookahead ))
+129	expand	85: ARITH_TAIL -> eps	(lookahead ))
+130	expand	75: REL_TAIL -> eps	(lookahead ))
+131	expand	70: AND_TAIL -> eps	(lookahead ))
+132	expand	67: OR_TAIL -> eps	(lookahead ))
+133	match	)	')'
+134	match	;	';'
+135	expand	30: STMTS -> eps	(lookahead khatam)
+136	match	khatam	'khatam'
+137	expand	2: ITEMS -> ITEM ITEMS	(lookahead shuru)
+138	expand	5: ITEM -> shuru STMTS khatam	(lookahead shuru)
+139	match	shuru	'shuru'
+140	expand	29: STMTS -> STMT STMTS	(lookahead struct)
+141	expand	32: STMT -> struct id id DECL_REST	(lookahead struct)
+142	match	struct	'struct'
+143	match	id	'Student'
+144	match	id	's'
+145	expand	45: DECL_REST -> ;	(lookahead ;)
+146	match	;	';'
+147	expand	29: STMTS -> STMT STMTS	(lookahead int)
+148	expand	31: STMT -> PTYPE id DECL_REST	(lookahead int)
+149	expand	16: PTYPE -> int	(lookahead int)
+150	match	int	'int'
+151	match	id	'nums'
+152	expand	43: DECL_REST -> [ intlit ] ;	(lookahead [)
+153	match	[	'['
+154	match	intlit	'5'
+155	match	]	']'
+156	match	;	';'
+157	expand	29: STMTS -> STMT STMTS	(lookahead int)
+158	expand	31: STMT -> PTYPE id DECL_REST	(lookahead int)
+159	expand	16: PTYPE -> int	(lookahead int)
+160	match	int	'int'
+161	match	id	'i'
+162	expand	45: DECL_REST -> ;	(lookahead ;)
+163	match	;	';'
+164	expand	29: STMTS -> STMT STMTS	(lookahead char)
+165	expand	31: STMT -> PTYPE id DECL_REST	(lookahead char)
+166	expand	18: PTYPE -> char	(lookahead char)
+167	match	char	'char'
+168	match	id	'grade'
+169	expand	44: DECL_REST -> = EXPR ;	(lookahead =)
+170	match	=	'='
+171	expand	64: EXPR -> OR_EXPR	(lookahead charlit)
+172	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead charlit)
+173	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead charlit)
+174	expand	72: NOT_EXPR -> REL_EXPR	(lookahead charlit)
+175	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead charlit)
+176	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead charlit)
+177	expand	86: TERM -> UNARY TERM_TAIL	(lookahead charlit)
+178	expand	92: UNARY -> PRIMARY	(lookahead charlit)
+179	expand	95: PRIMARY -> charlit	(lookahead charlit)
+180	match	charlit	''A''
+181	expand	90: TERM_TAIL -> eps	(lookahead ;)
+182	expand	85: ARITH_TAIL -> eps	(lookahead ;)
+183	expand	75: REL_TAIL -> eps	(lookahead ;)
+184	expand	70: AND_TAIL -> eps	(lookahead ;)
+185	expand	67: OR_TAIL -> eps	(lookahead ;)
+186	match	;	';'
+187	expand	29: STMTS -> STMT STMTS	(lookahead bool)
+188	expand	31: STMT -> PTYPE id DECL_REST	(lookahead bool)
+189	expand	19: PTYPE -> bool	(lookahead bool)
+190	match	bool	'bool'
+191	match	id	'ok'
+192	expand	44: DECL_REST -> = EXPR ;	(lookahead =)
+193	match	=	'='
+194	expand	64: EXPR -> OR_EXPR	(lookahead sach)
+195	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead sach)
+196	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead sach)
+197	expand	72: NOT_EXPR -> REL_EXPR	(lookahead sach)
+198	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead sach)
+199	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead sach)
+200	expand	86: TERM -> UNARY TERM_TAIL	(lookahead sach)
+201	expand	92: UNARY -> PRIMARY	(lookahead sach)
+202	expand	97: PRIMARY -> sach	(lookahead sach)
+203	match	sach	'sach'
+204	expand	90: TERM_TAIL -> eps	(lookahead ;)
+205	expand	85: ARITH_TAIL -> eps	(lookahead ;)
+206	expand	75: REL_TAIL -> eps	(lookahead ;)
+207	expand	70: AND_TAIL -> eps	(lookahead ;)
+208	expand	67: OR_TAIL -> eps	(lookahead ;)
+209	match	;	';'
+210	expand	29: STMTS -> STMT STMTS	(lookahead id)
+211	expand	33: STMT -> id ID_STMT	(lookahead id)
+212	match	id	's'
+213	expand	46: ID_STMT -> SUFFIX = EXPR ;	(lookahead .)
+214	expand	49: SUFFIX -> . id SUFFIX	(lookahead .)
+215	match	.	'.'
+216	match	id	'age'
+217	expand	50: SUFFIX -> eps	(lookahead =)
+218	match	=	'='
+219	expand	64: EXPR -> OR_EXPR	(lookahead intlit)
+220	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead intlit)
+221	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead intlit)
+222	expand	72: NOT_EXPR -> REL_EXPR	(lookahead intlit)
+223	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead intlit)
+224	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead intlit)
+225	expand	86: TERM -> UNARY TERM_TAIL	(lookahead intlit)
+226	expand	92: UNARY -> PRIMARY	(lookahead intlit)
+227	expand	93: PRIMARY -> intlit	(lookahead intlit)
+228	match	intlit	'20'
+229	expand	90: TERM_TAIL -> eps	(lookahead ;)
+230	expand	85: ARITH_TAIL -> eps	(lookahead ;)
+231	expand	75: REL_TAIL -> eps	(lookahead ;)
+232	expand	70: AND_TAIL -> eps	(lookahead ;)
+233	expand	67: OR_TAIL -> eps	(lookahead ;)
+234	match	;	';'
+235	expand	29: STMTS -> STMT STMTS	(lookahead id)
+236	expand	33: STMT -> id ID_STMT	(lookahead id)
+237	match	id	's'
+238	expand	46: ID_STMT -> SUFFIX = EXPR ;	(lookahead .)
+239	expand	49: SUFFIX -> . id SUFFIX	(lookahead .)
+240	match	.	'.'
+241	match	id	'marks'
+242	expand	50: SUFFIX -> eps	(lookahead =)
+243	match	=	'='
+244	expand	64: EXPR -> OR_EXPR	(lookahead floatlit)
+245	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead floatlit)
+246	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead floatlit)
+247	expand	72: NOT_EXPR -> REL_EXPR	(lookahead floatlit)
+248	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead floatlit)
+249	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead floatlit)
+250	expand	86: TERM -> UNARY TERM_TAIL	(lookahead floatlit)
+251	expand	92: UNARY -> PRIMARY	(lookahead floatlit)
+252	expand	94: PRIMARY -> floatlit	(lookahead floatlit)
+253	match	floatlit	'87.5'
+254	expand	90: TERM_TAIL -> eps	(lookahead ;)
+255	expand	85: ARITH_TAIL -> eps	(lookahead ;)
+256	expand	75: REL_TAIL -> eps	(lookahead ;)
+257	expand	70: AND_TAIL -> eps	(lookahead ;)
+258	expand	67: OR_TAIL -> eps	(lookahead ;)
+259	match	;	';'
+260	expand	29: STMTS -> STMT STMTS	(lookahead id)
+261	expand	33: STMT -> id ID_STMT	(lookahead id)
+262	match	id	'greet'
+263	expand	47: ID_STMT -> ( ARGS ) ;	(lookahead ()
+264	match	(	'('
+265	expand	104: ARGS -> eps	(lookahead ))
+266	match	)	')'
+267	match	;	';'
+268	expand	29: STMTS -> STMT STMTS	(lookahead liye)
+269	expand	36: STMT -> liye ( FOR_INIT ; EXPR_OPT ; FOR_UPDATE ) BLOCK	(lookahead liye)
+270	match	liye	'liye'
+271	match	(	'('
+272	expand	55: FOR_INIT -> PTYPE id = EXPR	(lookahead int)
+273	expand	16: PTYPE -> int	(lookahead int)
+274	match	int	'int'
+275	match	id	'j'
+276	match	=	'='
+277	expand	64: EXPR -> OR_EXPR	(lookahead intlit)
+278	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead intlit)
+279	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead intlit)
+280	expand	72: NOT_EXPR -> REL_EXPR	(lookahead intlit)
+281	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead intlit)
+282	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead intlit)
+283	expand	86: TERM -> UNARY TERM_TAIL	(lookahead intlit)
+284	expand	92: UNARY -> PRIMARY	(lookahead intlit)
+285	expand	93: PRIMARY -> intlit	(lookahead intlit)
+286	match	intlit	'0'
+287	expand	90: TERM_TAIL -> eps	(lookahead ;)
+288	expand	85: ARITH_TAIL -> eps	(lookahead ;)
+289	expand	75: REL_TAIL -> eps	(lookahead ;)
+290	expand	70: AND_TAIL -> eps	(lookahead ;)
+291	expand	67: OR_TAIL -> eps	(lookahead ;)
+292	match	;	';'
+293	expand	60: EXPR_OPT -> EXPR	(lookahead id)
+294	expand	64: EXPR -> OR_EXPR	(lookahead id)
+295	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead id)
+296	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead id)
+297	expand	72: NOT_EXPR -> REL_EXPR	(lookahead id)
+298	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead id)
+299	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead id)
+300	expand	86: TERM -> UNARY TERM_TAIL	(lookahead id)
+301	expand	92: UNARY -> PRIMARY	(lookahead id)
+302	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+303	match	id	'j'
+304	expand	102: ID_EXPR -> SUFFIX	(lookahead <)
+305	expand	50: SUFFIX -> eps	(lookahead <)
+306	expand	90: TERM_TAIL -> eps	(lookahead <)
+307	expand	85: ARITH_TAIL -> eps	(lookahead <)
+308	expand	74: REL_TAIL -> REL_OP ARITH	(lookahead <)
+309	expand	78: REL_OP -> <	(lookahead <)
+310	match	<	'<'
+311	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead intlit)
+312	expand	86: TERM -> UNARY TERM_TAIL	(lookahead intlit)
+313	expand	92: UNARY -> PRIMARY	(lookahead intlit)
+314	expand	93: PRIMARY -> intlit	(lookahead intlit)
+315	match	intlit	'5'
+316	expand	90: TERM_TAIL -> eps	(lookahead ;)
+317	expand	85: ARITH_TAIL -> eps	(lookahead ;)
+318	expand	70: AND_TAIL -> eps	(lookahead ;)
+319	expand	67: OR_TAIL -> eps	(lookahead ;)
+320	match	;	';'
+321	expand	58: FOR_UPDATE -> id SUFFIX = EXPR	(lookahead id)
+322	match	id	'j'
+323	expand	50: SUFFIX -> eps	(lookahead =)
+324	match	=	'='
+325	expand	64: EXPR -> OR_EXPR	(lookahead id)
+326	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead id)
+327	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead id)
+328	expand	72: NOT_EXPR -> REL_EXPR	(lookahead id)
+329	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead id)
+330	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead id)
+331	expand	86: TERM -> UNARY TERM_TAIL	(lookahead id)
+332	expand	92: UNARY -> PRIMARY	(lookahead id)
+333	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+334	match	id	'j'
+335	expand	102: ID_EXPR -> SUFFIX	(lookahead +)
+336	expand	50: SUFFIX -> eps	(lookahead +)
+337	expand	90: TERM_TAIL -> eps	(lookahead +)
+338	expand	83: ARITH_TAIL -> + TERM ARITH_TAIL	(lookahead +)
+339	match	+	'+'
+340	expand	86: TERM -> UNARY TERM_TAIL	(lookahead intlit)
+341	expand	92: UNARY -> PRIMARY	(lookahead intlit)
+342	expand	93: PRIMARY -> intlit	(lookahead intlit)
+343	match	intlit	'1'
+344	expand	90: TERM_TAIL -> eps	(lookahead ))
+345	expand	85: ARITH_TAIL -> eps	(lookahead ))
+346	expand	75: REL_TAIL -> eps	(lookahead ))
+347	expand	70: AND_TAIL -> eps	(lookahead ))
+348	expand	67: OR_TAIL -> eps	(lookahead ))
+349	match	)	')'
+350	expand	28: BLOCK -> shuru STMTS khatam	(lookahead shuru)
+351	match	shuru	'shuru'
+352	expand	29: STMTS -> STMT STMTS	(lookahead id)
+353	expand	33: STMT -> id ID_STMT	(lookahead id)
+354	match	id	'nums'
+355	expand	46: ID_STMT -> SUFFIX = EXPR ;	(lookahead [)
+356	expand	48: SUFFIX -> [ EXPR ] SUFFIX	(lookahead [)
+357	match	[	'['
+358	expand	64: EXPR -> OR_EXPR	(lookahead id)
+359	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead id)
+360	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead id)
+361	expand	72: NOT_EXPR -> REL_EXPR	(lookahead id)
+362	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead id)
+363	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead id)
+364	expand	86: TERM -> UNARY TERM_TAIL	(lookahead id)
+365	expand	92: UNARY -> PRIMARY	(lookahead id)
+366	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+367	match	id	'j'
+368	expand	102: ID_EXPR -> SUFFIX	(lookahead ])
+369	expand	50: SUFFIX -> eps	(lookahead ])
+370	expand	90: TERM_TAIL -> eps	(lookahead ])
+371	expand	85: ARITH_TAIL -> eps	(lookahead ])
+372	expand	75: REL_TAIL -> eps	(lookahead ])
+373	expand	70: AND_TAIL -> eps	(lookahead ])
+374	expand	67: OR_TAIL -> eps	(lookahead ])
+375	match	]	']'
+376	expand	50: SUFFIX -> eps	(lookahead =)
+377	match	=	'='
+378	expand	64: EXPR -> OR_EXPR	(lookahead -)
+379	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead -)
+380	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead -)
+381	expand	72: NOT_EXPR -> REL_EXPR	(lookahead -)
+382	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead -)
+383	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead -)
+384	expand	86: TERM -> UNARY TERM_TAIL	(lookahead -)
+385	expand	91: UNARY -> - UNARY	(lookahead -)
+386	match	-	'-'
+387	expand	92: UNARY -> PRIMARY	(lookahead id)
+388	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+389	match	id	'j'
+390	expand	102: ID_EXPR -> SUFFIX	(lookahead *)
+391	expand	50: SUFFIX -> eps	(lookahead *)
+392	expand	87: TERM_TAIL -> * UNARY TERM_TAIL	(lookahead *)
+393	match	*	'*'
+394	expand	92: UNARY -> PRIMARY	(lookahead intlit)
+395	expand	93: PRIMARY -> intlit	(lookahead intlit)
+396	match	intlit	'2'
+397	expand	90: TERM_TAIL -> eps	(lookahead +)
+398	expand	83: ARITH_TAIL -> + TERM ARITH_TAIL	(lookahead +)
+399	match	+	'+'
+400	expand	86: TERM -> UNARY TERM_TAIL	(lookahead intlit)
+401	expand	92: UNARY -> PRIMARY	(lookahead intlit)
+402	expand	93: PRIMARY -> intlit	(lookahead intlit)
+403	match	intlit	'1'
+404	expand	90: TERM_TAIL -> eps	(lookahead ;)
+405	expand	85: ARITH_TAIL -> eps	(lookahead ;)
+406	expand	75: REL_TAIL -> eps	(lookahead ;)
+407	expand	70: AND_TAIL -> eps	(lookahead ;)
+408	expand	67: OR_TAIL -> eps	(lookahead ;)
+409	match	;	';'
+410	expand	29: STMTS -> STMT STMTS	(lookahead agar)
+411	expand	34: STMT -> agar ( EXPR ) BLOCK ELSE_PART	(lookahead agar)
+412	match	agar	'agar'
+413	match	(	'('
+414	expand	64: EXPR -> OR_EXPR	(lookahead id)
+415	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead id)
+416	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead id)
+417	expand	72: NOT_EXPR -> REL_EXPR	(lookahead id)
+418	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead id)
+419	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead id)
+420	expand	86: TERM -> UNARY TERM_TAIL	(lookahead id)
+421	expand	92: UNARY -> PRIMARY	(lookahead id)
+422	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+423	match	id	'j'
+424	expand	102: ID_EXPR -> SUFFIX	(lookahead ==)
+425	expand	50: SUFFIX -> eps	(lookahead ==)
+426	expand	90: TERM_TAIL -> eps	(lookahead ==)
+427	expand	85: ARITH_TAIL -> eps	(lookahead ==)
+428	expand	74: REL_TAIL -> REL_OP ARITH	(lookahead ==)
+429	expand	76: REL_OP -> ==	(lookahead ==)
+430	match	==	'=='
+431	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead intlit)
+432	expand	86: TERM -> UNARY TERM_TAIL	(lookahead intlit)
+433	expand	92: UNARY -> PRIMARY	(lookahead intlit)
+434	expand	93: PRIMARY -> intlit	(lookahead intlit)
+435	match	intlit	'3'
+436	expand	90: TERM_TAIL -> eps	(lookahead ))
+437	expand	85: ARITH_TAIL -> eps	(lookahead ))
+438	expand	70: AND_TAIL -> eps	(lookahead ))
+439	expand	67: OR_TAIL -> eps	(lookahead ))
+440	match	)	')'
+441	expand	28: BLOCK -> shuru STMTS khatam	(lookahead shuru)
+442	match	shuru	'shuru'
+443	expand	29: STMTS -> STMT STMTS	(lookahead jari)
+444	expand	38: STMT -> jari ;	(lookahead jari)
+445	match	jari	'jari'
+446	match	;	';'
+447	expand	30: STMTS -> eps	(lookahead khatam)
+448	match	khatam	'khatam'
+449	expand	52: ELSE_PART -> eps	(lookahead khatam)
+450	expand	30: STMTS -> eps	(lookahead khatam)
+451	match	khatam	'khatam'
+452	expand	29: STMTS -> STMT STMTS	(lookahead padho)
+453	expand	41: STMT -> padho ( id SUFFIX ) ;	(lookahead padho)
+454	match	padho	'padho'
+455	match	(	'('
+456	match	id	'i'
+457	expand	50: SUFFIX -> eps	(lookahead ))
+458	match	)	')'
+459	match	;	';'
+460	expand	29: STMTS -> STMT STMTS	(lookahead agar)
+461	expand	34: STMT -> agar ( EXPR ) BLOCK ELSE_PART	(lookahead agar)
+462	match	agar	'agar'
+463	match	(	'('
+464	expand	64: EXPR -> OR_EXPR	(lookahead id)
+465	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead id)
+466	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead id)
+467	expand	72: NOT_EXPR -> REL_EXPR	(lookahead id)
+468	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead id)
+469	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead id)
+470	expand	86: TERM -> UNARY TERM_TAIL	(lookahead id)
+471	expand	92: UNARY -> PRIMARY	(lookahead id)
+472	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+473	match	id	'i'
+474	expand	102: ID_EXPR -> SUFFIX	(lookahead >)
+475	expand	50: SUFFIX -> eps	(lookahead >)
+476	expand	90: TERM_TAIL -> eps	(lookahead >)
+477	expand	85: ARITH_TAIL -> eps	(lookahead >)
+478	expand	74: REL_TAIL -> REL_OP ARITH	(lookahead >)
+479	expand	79: REL_OP -> >	(lookahead >)
+480	match	>	'>'
+481	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead intlit)
+482	expand	86: TERM -> UNARY TERM_TAIL	(lookahead intlit)
+483	expand	92: UNARY -> PRIMARY	(lookahead intlit)
+484	expand	93: PRIMARY -> intlit	(lookahead intlit)
+485	match	intlit	'10'
+486	expand	90: TERM_TAIL -> eps	(lookahead aur)
+487	expand	85: ARITH_TAIL -> eps	(lookahead aur)
+488	expand	69: AND_TAIL -> aur NOT_EXPR AND_TAIL	(lookahead aur)
+489	match	aur	'aur'
+490	expand	71: NOT_EXPR -> nahi NOT_EXPR	(lookahead nahi)
+491	match	nahi	'nahi'
+492	expand	72: NOT_EXPR -> REL_EXPR	(lookahead ()
+493	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead ()
+494	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead ()
+495	expand	86: TERM -> UNARY TERM_TAIL	(lookahead ()
+496	expand	92: UNARY -> PRIMARY	(lookahead ()
+497	expand	99: PRIMARY -> ( EXPR )	(lookahead ()
+498	match	(	'('
+499	expand	64: EXPR -> OR_EXPR	(lookahead id)
+500	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead id)
+501	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead id)
+502	expand	72: NOT_EXPR -> REL_EXPR	(lookahead id)
+503	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead id)
+504	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead id)
+505	expand	86: TERM -> UNARY TERM_TAIL	(lookahead id)
+506	expand	92: UNARY -> PRIMARY	(lookahead id)
+507	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+508	match	id	'i'
+509	expand	102: ID_EXPR -> SUFFIX	(lookahead ==)
+510	expand	50: SUFFIX -> eps	(lookahead ==)
+511	expand	90: TERM_TAIL -> eps	(lookahead ==)
+512	expand	85: ARITH_TAIL -> eps	(lookahead ==)
+513	expand	74: REL_TAIL -> REL_OP ARITH	(lookahead ==)
+514	expand	76: REL_OP -> ==	(lookahead ==)
+515	match	==	'=='
+516	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead intlit)
+517	expand	86: TERM -> UNARY TERM_TAIL	(lookahead intlit)
+518	expand	92: UNARY -> PRIMARY	(lookahead intlit)
+519	expand	93: PRIMARY -> intlit	(lookahead intlit)
+520	match	intlit	'15'
+521	expand	90: TERM_TAIL -> eps	(lookahead ))
+522	expand	85: ARITH_TAIL -> eps	(lookahead ))
+523	expand	70: AND_TAIL -> eps	(lookahead ))
+524	expand	67: OR_TAIL -> eps	(lookahead ))
+525	match	)	')'
+526	expand	90: TERM_TAIL -> eps	(lookahead ya)
+527	expand	85: ARITH_TAIL -> eps	(lookahead ya)
+528	expand	75: REL_TAIL -> eps	(lookahead ya)
+529	expand	70: AND_TAIL -> eps	(lookahead ya)
+530	expand	66: OR_TAIL -> ya AND_EXPR OR_TAIL	(lookahead ya)
+531	match	ya	'ya'
+532	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead id)
+533	expand	72: NOT_EXPR -> REL_EXPR	(lookahead id)
+534	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead id)
+535	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead id)
+536	expand	86: TERM -> UNARY TERM_TAIL	(lookahead id)
+537	expand	92: UNARY -> PRIMARY	(lookahead id)
+538	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+539	match	id	'ok'
+540	expand	102: ID_EXPR -> SUFFIX	(lookahead ))
+541	expand	50: SUFFIX -> eps	(lookahead ))
+542	expand	90: TERM_TAIL -> eps	(lookahead ))
+543	expand	85: ARITH_TAIL -> eps	(lookahead ))
+544	expand	75: REL_TAIL -> eps	(lookahead ))
+545	expand	70: AND_TAIL -> eps	(lookahead ))
+546	expand	67: OR_TAIL -> eps	(lookahead ))
+547	match	)	')'
+548	expand	28: BLOCK -> shuru STMTS khatam	(lookahead shuru)
+549	match	shuru	'shuru'
+550	expand	29: STMTS -> STMT STMTS	(lookahead likho)
+551	expand	40: STMT -> likho ( EXPR ) ;	(lookahead likho)
+552	match	likho	'likho'
+553	match	(	'('
+554	expand	64: EXPR -> OR_EXPR	(lookahead id)
+555	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead id)
+556	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead id)
+557	expand	72: NOT_EXPR -> REL_EXPR	(lookahead id)
+558	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead id)
+559	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead id)
+560	expand	86: TERM -> UNARY TERM_TAIL	(lookahead id)
+561	expand	92: UNARY -> PRIMARY	(lookahead id)
+562	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+563	match	id	'add'
+564	expand	101: ID_EXPR -> ( ARGS )	(lookahead ()
+565	match	(	'('
+566	expand	103: ARGS -> EXPR ARGS_TAIL	(lookahead id)
+567	expand	64: EXPR -> OR_EXPR	(lookahead id)
+568	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead id)
+569	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead id)
+570	expand	72: NOT_EXPR -> REL_EXPR	(lookahead id)
+571	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead id)
+572	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead id)
+573	expand	86: TERM -> UNARY TERM_TAIL	(lookahead id)
+574	expand	92: UNARY -> PRIMARY	(lookahead id)
+575	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+576	match	id	'i'
+577	expand	102: ID_EXPR -> SUFFIX	(lookahead ,)
+578	expand	50: SUFFIX -> eps	(lookahead ,)
+579	expand	90: TERM_TAIL -> eps	(lookahead ,)
+580	expand	85: ARITH_TAIL -> eps	(lookahead ,)
+581	expand	75: REL_TAIL -> eps	(lookahead ,)
+582	expand	70: AND_TAIL -> eps	(lookahead ,)
+583	expand	67: OR_TAIL -> eps	(lookahead ,)
+584	expand	105: ARGS_TAIL -> , EXPR ARGS_TAIL	(lookahead ,)
+585	match	,	','
+586	expand	64: EXPR -> OR_EXPR	(lookahead intlit)
+587	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead intlit)
+588	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead intlit)
+589	expand	72: NOT_EXPR -> REL_EXPR	(lookahead intlit)
+590	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead intlit)
+591	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead intlit)
+592	expand	86: TERM -> UNARY TERM_TAIL	(lookahead intlit)
+593	expand	92: UNARY -> PRIMARY	(lookahead intlit)
+594	expand	93: PRIMARY -> intlit	(lookahead intlit)
+595	match	intlit	'5'
+596	expand	90: TERM_TAIL -> eps	(lookahead ))
+597	expand	85: ARITH_TAIL -> eps	(lookahead ))
+598	expand	75: REL_TAIL -> eps	(lookahead ))
+599	expand	70: AND_TAIL -> eps	(lookahead ))
+600	expand	67: OR_TAIL -> eps	(lookahead ))
+601	expand	106: ARGS_TAIL -> eps	(lookahead ))
+602	match	)	')'
+603	expand	90: TERM_TAIL -> eps	(lookahead ))
+604	expand	85: ARITH_TAIL -> eps	(lookahead ))
+605	expand	75: REL_TAIL -> eps	(lookahead ))
+606	expand	70: AND_TAIL -> eps	(lookahead ))
+607	expand	67: OR_TAIL -> eps	(lookahead ))
+608	match	)	')'
+609	match	;	';'
+610	expand	30: STMTS -> eps	(lookahead khatam)
+611	match	khatam	'khatam'
+612	expand	51: ELSE_PART -> warna ELSE_BODY	(lookahead warna)
+613	match	warna	'warna'
+614	expand	54: ELSE_BODY -> agar ( EXPR ) BLOCK ELSE_PART	(lookahead agar)
+615	match	agar	'agar'
+616	match	(	'('
+617	expand	64: EXPR -> OR_EXPR	(lookahead id)
+618	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead id)
+619	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead id)
+620	expand	72: NOT_EXPR -> REL_EXPR	(lookahead id)
+621	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead id)
+622	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead id)
+623	expand	86: TERM -> UNARY TERM_TAIL	(lookahead id)
+624	expand	92: UNARY -> PRIMARY	(lookahead id)
+625	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+626	match	id	'i'
+627	expand	102: ID_EXPR -> SUFFIX	(lookahead <)
+628	expand	50: SUFFIX -> eps	(lookahead <)
+629	expand	90: TERM_TAIL -> eps	(lookahead <)
+630	expand	85: ARITH_TAIL -> eps	(lookahead <)
+631	expand	74: REL_TAIL -> REL_OP ARITH	(lookahead <)
+632	expand	78: REL_OP -> <	(lookahead <)
+633	match	<	'<'
+634	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead intlit)
+635	expand	86: TERM -> UNARY TERM_TAIL	(lookahead intlit)
+636	expand	92: UNARY -> PRIMARY	(lookahead intlit)
+637	expand	93: PRIMARY -> intlit	(lookahead intlit)
+638	match	intlit	'0'
+639	expand	90: TERM_TAIL -> eps	(lookahead ))
+640	expand	85: ARITH_TAIL -> eps	(lookahead ))
+641	expand	70: AND_TAIL -> eps	(lookahead ))
+642	expand	67: OR_TAIL -> eps	(lookahead ))
+643	match	)	')'
+644	expand	28: BLOCK -> shuru STMTS khatam	(lookahead shuru)
+645	match	shuru	'shuru'
+646	expand	29: STMTS -> STMT STMTS	(lookahead likho)
+647	expand	40: STMT -> likho ( EXPR ) ;	(lookahead likho)
+648	match	likho	'likho'
+649	match	(	'('
+650	expand	64: EXPR -> OR_EXPR	(lookahead strlit)
+651	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead strlit)
+652	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead strlit)
+653	expand	72: NOT_EXPR -> REL_EXPR	(lookahead strlit)
+654	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead strlit)
+655	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead strlit)
+656	expand	86: TERM -> UNARY TERM_TAIL	(lookahead strlit)
+657	expand	92: UNARY -> PRIMARY	(lookahead strlit)
+658	expand	96: PRIMARY -> strlit	(lookahead strlit)
+659	match	strlit	'"negative"'
+660	expand	90: TERM_TAIL -> eps	(lookahead ))
+661	expand	85: ARITH_TAIL -> eps	(lookahead ))
+662	expand	75: REL_TAIL -> eps	(lookahead ))
+663	expand	70: AND_TAIL -> eps	(lookahead ))
+664	expand	67: OR_TAIL -> eps	(lookahead ))
+665	match	)	')'
+666	match	;	';'
+667	expand	30: STMTS -> eps	(lookahead khatam)
+668	match	khatam	'khatam'
+669	expand	51: ELSE_PART -> warna ELSE_BODY	(lookahead warna)
+670	match	warna	'warna'
+671	expand	53: ELSE_BODY -> BLOCK	(lookahead shuru)
+672	expand	28: BLOCK -> shuru STMTS khatam	(lookahead shuru)
+673	match	shuru	'shuru'
+674	expand	29: STMTS -> STMT STMTS	(lookahead likho)
+675	expand	40: STMT -> likho ( EXPR ) ;	(lookahead likho)
+676	match	likho	'likho'
+677	match	(	'('
+678	expand	64: EXPR -> OR_EXPR	(lookahead id)
+679	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead id)
+680	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead id)
+681	expand	72: NOT_EXPR -> REL_EXPR	(lookahead id)
+682	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead id)
+683	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead id)
+684	expand	86: TERM -> UNARY TERM_TAIL	(lookahead id)
+685	expand	92: UNARY -> PRIMARY	(lookahead id)
+686	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+687	match	id	's'
+688	expand	102: ID_EXPR -> SUFFIX	(lookahead .)
+689	expand	49: SUFFIX -> . id SUFFIX	(lookahead .)
+690	match	.	'.'
+691	match	id	'age'
+692	expand	50: SUFFIX -> eps	(lookahead ))
+693	expand	90: TERM_TAIL -> eps	(lookahead ))
+694	expand	85: ARITH_TAIL -> eps	(lookahead ))
+695	expand	75: REL_TAIL -> eps	(lookahead ))
+696	expand	70: AND_TAIL -> eps	(lookahead ))
+697	expand	67: OR_TAIL -> eps	(lookahead ))
+698	match	)	')'
+699	match	;	';'
+700	expand	30: STMTS -> eps	(lookahead khatam)
+701	match	khatam	'khatam'
+702	expand	29: STMTS -> STMT STMTS	(lookahead jabtak)
+703	expand	35: STMT -> jabtak ( EXPR ) BLOCK	(lookahead jabtak)
+704	match	jabtak	'jabtak'
+705	match	(	'('
+706	expand	64: EXPR -> OR_EXPR	(lookahead id)
+707	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead id)
+708	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead id)
+709	expand	72: NOT_EXPR -> REL_EXPR	(lookahead id)
+710	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead id)
+711	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead id)
+712	expand	86: TERM -> UNARY TERM_TAIL	(lookahead id)
+713	expand	92: UNARY -> PRIMARY	(lookahead id)
+714	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+715	match	id	'i'
+716	expand	102: ID_EXPR -> SUFFIX	(lookahead <)
+717	expand	50: SUFFIX -> eps	(lookahead <)
+718	expand	90: TERM_TAIL -> eps	(lookahead <)
+719	expand	85: ARITH_TAIL -> eps	(lookahead <)
+720	expand	74: REL_TAIL -> REL_OP ARITH	(lookahead <)
+721	expand	78: REL_OP -> <	(lookahead <)
+722	match	<	'<'
+723	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead intlit)
+724	expand	86: TERM -> UNARY TERM_TAIL	(lookahead intlit)
+725	expand	92: UNARY -> PRIMARY	(lookahead intlit)
+726	expand	93: PRIMARY -> intlit	(lookahead intlit)
+727	match	intlit	'20'
+728	expand	90: TERM_TAIL -> eps	(lookahead ))
+729	expand	85: ARITH_TAIL -> eps	(lookahead ))
+730	expand	70: AND_TAIL -> eps	(lookahead ))
+731	expand	67: OR_TAIL -> eps	(lookahead ))
+732	match	)	')'
+733	expand	28: BLOCK -> shuru STMTS khatam	(lookahead shuru)
+734	match	shuru	'shuru'
+735	expand	29: STMTS -> STMT STMTS	(lookahead id)
+736	expand	33: STMT -> id ID_STMT	(lookahead id)
+737	match	id	'i'
+738	expand	46: ID_STMT -> SUFFIX = EXPR ;	(lookahead =)
+739	expand	50: SUFFIX -> eps	(lookahead =)
+740	match	=	'='
+741	expand	64: EXPR -> OR_EXPR	(lookahead id)
+742	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead id)
+743	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead id)
+744	expand	72: NOT_EXPR -> REL_EXPR	(lookahead id)
+745	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead id)
+746	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead id)
+747	expand	86: TERM -> UNARY TERM_TAIL	(lookahead id)
+748	expand	92: UNARY -> PRIMARY	(lookahead id)
+749	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+750	match	id	'i'
+751	expand	102: ID_EXPR -> SUFFIX	(lookahead +)
+752	expand	50: SUFFIX -> eps	(lookahead +)
+753	expand	90: TERM_TAIL -> eps	(lookahead +)
+754	expand	83: ARITH_TAIL -> + TERM ARITH_TAIL	(lookahead +)
+755	match	+	'+'
+756	expand	86: TERM -> UNARY TERM_TAIL	(lookahead intlit)
+757	expand	92: UNARY -> PRIMARY	(lookahead intlit)
+758	expand	93: PRIMARY -> intlit	(lookahead intlit)
+759	match	intlit	'1'
+760	expand	90: TERM_TAIL -> eps	(lookahead ;)
+761	expand	85: ARITH_TAIL -> eps	(lookahead ;)
+762	expand	75: REL_TAIL -> eps	(lookahead ;)
+763	expand	70: AND_TAIL -> eps	(lookahead ;)
+764	expand	67: OR_TAIL -> eps	(lookahead ;)
+765	match	;	';'
+766	expand	29: STMTS -> STMT STMTS	(lookahead agar)
+767	expand	34: STMT -> agar ( EXPR ) BLOCK ELSE_PART	(lookahead agar)
+768	match	agar	'agar'
+769	match	(	'('
+770	expand	64: EXPR -> OR_EXPR	(lookahead id)
+771	expand	65: OR_EXPR -> AND_EXPR OR_TAIL	(lookahead id)
+772	expand	68: AND_EXPR -> NOT_EXPR AND_TAIL	(lookahead id)
+773	expand	72: NOT_EXPR -> REL_EXPR	(lookahead id)
+774	expand	73: REL_EXPR -> ARITH REL_TAIL	(lookahead id)
+775	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead id)
+776	expand	86: TERM -> UNARY TERM_TAIL	(lookahead id)
+777	expand	92: UNARY -> PRIMARY	(lookahead id)
+778	expand	100: PRIMARY -> id ID_EXPR	(lookahead id)
+779	match	id	'i'
+780	expand	102: ID_EXPR -> SUFFIX	(lookahead ==)
+781	expand	50: SUFFIX -> eps	(lookahead ==)
+782	expand	90: TERM_TAIL -> eps	(lookahead ==)
+783	expand	85: ARITH_TAIL -> eps	(lookahead ==)
+784	expand	74: REL_TAIL -> REL_OP ARITH	(lookahead ==)
+785	expand	76: REL_OP -> ==	(lookahead ==)
+786	match	==	'=='
+787	expand	82: ARITH -> TERM ARITH_TAIL	(lookahead intlit)
+788	expand	86: TERM -> UNARY TERM_TAIL	(lookahead intlit)
+789	expand	92: UNARY -> PRIMARY	(lookahead intlit)
+790	expand	93: PRIMARY -> intlit	(lookahead intlit)
+791	match	intlit	'18'
+792	expand	90: TERM_TAIL -> eps	(lookahead ))
+793	expand	85: ARITH_TAIL -> eps	(lookahead ))
+794	expand	70: AND_TAIL -> eps	(lookahead ))
+795	expand	67: OR_TAIL -> eps	(lookahead ))
+796	match	)	')'
+797	expand	28: BLOCK -> shuru STMTS khatam	(lookahead shuru)
+798	match	shuru	'shuru'
+799	expand	29: STMTS -> STMT STMTS	(lookahead nikalo)
+800	expand	37: STMT -> nikalo ;	(lookahead nikalo)
+801	match	nikalo	'nikalo'
+802	match	;	';'
+803	expand	30: STMTS -> eps	(lookahead khatam)
+804	match	khatam	'khatam'
+805	expand	52: ELSE_PART -> eps	(lookahead khatam)
+806	expand	30: STMTS -> eps	(lookahead khatam)
+807	match	khatam	'khatam'
+808	expand	30: STMTS -> eps	(lookahead khatam)
+809	match	khatam	'khatam'
+810	expand	3: ITEMS -> eps	(lookahead $)

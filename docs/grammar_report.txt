@@ -1,0 +1,201 @@
+CITU LL(1) GRAMMAR
+==================
+Start symbol: PROGRAM
+
+PRODUCTIONS
+  1: PROGRAM -> ITEMS
+  2: ITEMS -> ITEM ITEMS
+  3: ITEMS -> eps
+  4: ITEM -> kaam RTYPE id ( PARAMS ) BLOCK
+  5: ITEM -> shuru STMTS khatam
+  6: ITEM -> struct id STRUCT_ITEM
+  7: ITEM -> PTYPE id DECL_REST
+  8: STRUCT_ITEM -> shuru FIELDS khatam
+  9: STRUCT_ITEM -> id DECL_REST
+  10: FIELDS -> FIELD FIELDS
+  11: FIELDS -> eps
+  12: FIELD -> PTYPE id FIELD_REST
+  13: FIELD -> struct id id FIELD_REST
+  14: FIELD_REST -> [ intlit ] ;
+  15: FIELD_REST -> ;
+  16: PTYPE -> int
+  17: PTYPE -> float
+  18: PTYPE -> char
+  19: PTYPE -> bool
+  20: RTYPE -> PTYPE
+  21: RTYPE -> void
+  22: PARAMS -> PARAM PARAMS_TAIL
+  23: PARAMS -> eps
+  24: PARAM -> PTYPE id
+  25: PARAM -> struct id id
+  26: PARAMS_TAIL -> , PARAM PARAMS_TAIL
+  27: PARAMS_TAIL -> eps
+  28: BLOCK -> shuru STMTS khatam
+  29: STMTS -> STMT STMTS
+  30: STMTS -> eps
+  31: STMT -> PTYPE id DECL_REST
+  32: STMT -> struct id id DECL_REST
+  33: STMT -> id ID_STMT
+  34: STMT -> agar ( EXPR ) BLOCK ELSE_PART
+  35: STMT -> jabtak ( EXPR ) BLOCK
+  36: STMT -> liye ( FOR_INIT ; EXPR_OPT ; FOR_UPDATE ) BLOCK
+  37: STMT -> nikalo ;
+  38: STMT -> jari ;
+  39: STMT -> wapas RET_VAL ;
+  40: STMT -> likho ( EXPR ) ;
+  41: STMT -> padho ( id SUFFIX ) ;
+  42: STMT -> BLOCK
+  43: DECL_REST -> [ intlit ] ;
+  44: DECL_REST -> = EXPR ;
+  45: DECL_REST -> ;
+  46: ID_STMT -> SUFFIX = EXPR ;
+  47: ID_STMT -> ( ARGS ) ;
+  48: SUFFIX -> [ EXPR ] SUFFIX
+  49: SUFFIX -> . id SUFFIX
+  50: SUFFIX -> eps
+  51: ELSE_PART -> warna ELSE_BODY
+  52: ELSE_PART -> eps
+  53: ELSE_BODY -> BLOCK
+  54: ELSE_BODY -> agar ( EXPR ) BLOCK ELSE_PART
+  55: FOR_INIT -> PTYPE id = EXPR
+  56: FOR_INIT -> id SUFFIX = EXPR
+  57: FOR_INIT -> eps
+  58: FOR_UPDATE -> id SUFFIX = EXPR
+  59: FOR_UPDATE -> eps
+  60: EXPR_OPT -> EXPR
+  61: EXPR_OPT -> eps
+  62: RET_VAL -> EXPR
+  63: RET_VAL -> eps
+  64: EXPR -> OR_EXPR
+  65: OR_EXPR -> AND_EXPR OR_TAIL
+  66: OR_TAIL -> ya AND_EXPR OR_TAIL
+  67: OR_TAIL -> eps
+  68: AND_EXPR -> NOT_EXPR AND_TAIL
+  69: AND_TAIL -> aur NOT_EXPR AND_TAIL
+  70: AND_TAIL -> eps
+  71: NOT_EXPR -> nahi NOT_EXPR
+  72: NOT_EXPR -> REL_EXPR
+  73: REL_EXPR -> ARITH REL_TAIL
+  74: REL_TAIL -> REL_OP ARITH
+  75: REL_TAIL -> eps
+  76: REL_OP -> ==
+  77: REL_OP -> !=
+  78: REL_OP -> <
+  79: REL_OP -> >
+  80: REL_OP -> <=
+  81: REL_OP -> >=
+  82: ARITH -> TERM ARITH_TAIL
+  83: ARITH_TAIL -> + TERM ARITH_TAIL
+  84: ARITH_TAIL -> - TERM ARITH_TAIL
+  85: ARITH_TAIL -> eps
+  86: TERM -> UNARY TERM_TAIL
+  87: TERM_TAIL -> * UNARY TERM_TAIL
+  88: TERM_TAIL -> / UNARY TERM_TAIL
+  89: TERM_TAIL -> % UNARY TERM_TAIL
+  90: TERM_TAIL -> eps
+  91: UNARY -> - UNARY
+  92: UNARY -> PRIMARY
+  93: PRIMARY -> intlit
+  94: PRIMARY -> floatlit
+  95: PRIMARY -> charlit
+  96: PRIMARY -> strlit
+  97: PRIMARY -> sach
+  98: PRIMARY -> jhoot
+  99: PRIMARY -> ( EXPR )
+  100: PRIMARY -> id ID_EXPR
+  101: ID_EXPR -> ( ARGS )
+  102: ID_EXPR -> SUFFIX
+  103: ARGS -> EXPR ARGS_TAIL
+  104: ARGS -> eps
+  105: ARGS_TAIL -> , EXPR ARGS_TAIL
+  106: ARGS_TAIL -> eps
+
+FIRST SETS
+  PROGRAM = { bool, char, eps, float, int, kaam, shuru, struct }
+  ITEMS = { bool, char, eps, float, int, kaam, shuru, struct }
+  ITEM = { bool, char, float, int, kaam, shuru, struct }
+  STRUCT_ITEM = { id, shuru }
+  FIELDS = { bool, char, eps, float, int, struct }
+  FIELD = { bool, char, float, int, struct }
+  FIELD_REST = { ;, [ }
+  PTYPE = { bool, char, float, int }
+  RTYPE = { bool, char, float, int, void }
+  PARAMS = { bool, char, eps, float, int, struct }
+  PARAM = { bool, char, float, int, struct }
+  PARAMS_TAIL = { ,, eps }
+  BLOCK = { shuru }
+  STMTS = { agar, bool, char, eps, float, id, int, jabtak, jari, likho, liye, nikalo, padho, shuru, struct, wapas }
+  STMT = { agar, bool, char, float, id, int, jabtak, jari, likho, liye, nikalo, padho, shuru, struct, wapas }
+  DECL_REST = { ;, =, [ }
+  ID_STMT = { (, ., =, [ }
+  SUFFIX = { ., [, eps }
+  ELSE_PART = { eps, warna }
+  ELSE_BODY = { agar, shuru }
+  FOR_INIT = { bool, char, eps, float, id, int }
+  FOR_UPDATE = { eps, id }
+  EXPR_OPT = { (, -, charlit, eps, floatlit, id, intlit, jhoot, nahi, sach, strlit }
+  RET_VAL = { (, -, charlit, eps, floatlit, id, intlit, jhoot, nahi, sach, strlit }
+  EXPR = { (, -, charlit, floatlit, id, intlit, jhoot, nahi, sach, strlit }
+  OR_EXPR = { (, -, charlit, floatlit, id, intlit, jhoot, nahi, sach, strlit }
+  OR_TAIL = { eps, ya }
+  AND_EXPR = { (, -, charlit, floatlit, id, intlit, jhoot, nahi, sach, strlit }
+  AND_TAIL = { aur, eps }
+  NOT_EXPR = { (, -, charlit, floatlit, id, intlit, jhoot, nahi, sach, strlit }
+  REL_EXPR = { (, -, charlit, floatlit, id, intlit, jhoot, sach, strlit }
+  REL_TAIL = { !=, <, <=, ==, >, >=, eps }
+  REL_OP = { !=, <, <=, ==, >, >= }
+  ARITH = { (, -, charlit, floatlit, id, intlit, jhoot, sach, strlit }
+  ARITH_TAIL = { +, -, eps }
+  TERM = { (, -, charlit, floatlit, id, intlit, jhoot, sach, strlit }
+  TERM_TAIL = { %, *, /, eps }
+  UNARY = { (, -, charlit, floatlit, id, intlit, jhoot, sach, strlit }
+  PRIMARY = { (, charlit, floatlit, id, intlit, jhoot, sach, strlit }
+  ID_EXPR = { (, ., [, eps }
+  ARGS = { (, -, charlit, eps, floatlit, id, intlit, jhoot, nahi, sach, strlit }
+  ARGS_TAIL = { ,, eps }
+
+FOLLOW SETS
+  PROGRAM = { $ }
+  ITEMS = { $ }
+  ITEM = { $, bool, char, float, int, kaam, shuru, struct }
+  STRUCT_ITEM = { $, bool, char, float, int, kaam, shuru, struct }
+  FIELDS = { khatam }
+  FIELD = { bool, char, float, int, khatam, struct }
+  FIELD_REST = { bool, char, float, int, khatam, struct }
+  PTYPE = { id }
+  RTYPE = { id }
+  PARAMS = { ) }
+  PARAM = { ), , }
+  PARAMS_TAIL = { ) }
+  BLOCK = { $, agar, bool, char, float, id, int, jabtak, jari, kaam, khatam, likho, liye, nikalo, padho, shuru, struct, wapas, warna }
+  STMTS = { khatam }
+  STMT = { agar, bool, char, float, id, int, jabtak, jari, khatam, likho, liye, nikalo, padho, shuru, struct, wapas }
+  DECL_REST = { $, agar, bool, char, float, id, int, jabtak, jari, kaam, khatam, likho, liye, nikalo, padho, shuru, struct, wapas }
+  ID_STMT = { agar, bool, char, float, id, int, jabtak, jari, khatam, likho, liye, nikalo, padho, shuru, struct, wapas }
+  SUFFIX = { !=, %, ), *, +, ,, -, /, ;, <, <=, =, ==, >, >=, ], aur, ya }
+  ELSE_PART = { agar, bool, char, float, id, int, jabtak, jari, khatam, likho, liye, nikalo, padho, shuru, struct, wapas }
+  ELSE_BODY = { agar, bool, char, float, id, int, jabtak, jari, khatam, likho, liye, nikalo, padho, shuru, struct, wapas }
+  FOR_INIT = { ; }
+  FOR_UPDATE = { ) }
+  EXPR_OPT = { ; }
+  RET_VAL = { ; }
+  EXPR = { ), ,, ;, ] }
+  OR_EXPR = { ), ,, ;, ] }
+  OR_TAIL = { ), ,, ;, ] }
+  AND_EXPR = { ), ,, ;, ], ya }
+  AND_TAIL = { ), ,, ;, ], ya }
+  NOT_EXPR = { ), ,, ;, ], aur, ya }
+  REL_EXPR = { ), ,, ;, ], aur, ya }
+  REL_TAIL = { ), ,, ;, ], aur, ya }
+  REL_OP = { (, -, charlit, floatlit, id, intlit, jhoot, sach, strlit }
+  ARITH = { !=, ), ,, ;, <, <=, ==, >, >=, ], aur, ya }
+  ARITH_TAIL = { !=, ), ,, ;, <, <=, ==, >, >=, ], aur, ya }
+  TERM = { !=, ), +, ,, -, ;, <, <=, ==, >, >=, ], aur, ya }
+  TERM_TAIL = { !=, ), +, ,, -, ;, <, <=, ==, >, >=, ], aur, ya }
+  UNARY = { !=, %, ), *, +, ,, -, /, ;, <, <=, ==, >, >=, ], aur, ya }
+  PRIMARY = { !=, %, ), *, +, ,, -, /, ;, <, <=, ==, >, >=, ], aur, ya }
+  ID_EXPR = { !=, %, ), *, +, ,, -, /, ;, <, <=, ==, >, >=, ], aur, ya }
+  ARGS = { ) }
+  ARGS_TAIL = { ) }
+
+LL(1) CONFLICTS: none

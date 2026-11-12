@@ -1,0 +1,144 @@
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <string>
+#include <vector>
+
+#include "common/Diagnostics.h"
+#include "common/FileUtil.h"
+#include "common/TokenFile.h"
+#include "lexer/Lexer.h"
+#include "parser/Grammar.h"
+#include "parser/Parser.h"
+
+using namespace citu;
+
+namespace {
+
+const char* kDefaultGrammar = "grammar/citu.grammar.txt";
+
+const char* kUsage =
+    "CITU Compiler - front end (lexer + LL(1) parser)\n\n"
+    "Usage:\n"
+    "  citu lex     <program.citu>  [-o tokens_file]\n"
+    "  citu parse   <tokens_file>   [-o parse_file] [--trace trace_file] [--grammar file]\n"
+    "  citu front   <program.citu>  [--out-dir dir] [--trace] [--grammar file]\n"
+    "  citu grammar [-o report_file] [--grammar file]\n\n"
+    "Defaults: grammar = grammar/citu.grammar.txt\n"
+    "          intermediates = build/<name>.tokens, build/<name>.parse\n";
+
+std::string outPath(const std::string& dir, const std::string& stem, const std::string& ext) {
+    return (std::filesystem::path(dir) / (stem + ext)).string();
+}
+
+bool loadGrammar(const std::string& path, Grammar& g) {
+    std::string err;
+    if (!Grammar::load(path, g, err)) { std::cerr << "error: " << err << "\n"; return false; }
+    if (!g.conflicts().empty()) {
+        std::cerr << "error: grammar '" << path << "' is not LL(1):\n";
+        for (const auto& c : g.conflicts()) std::cerr << "  " << c << "\n";
+        return false;
+    }
+    return true;
+}
+
+int runLex(const std::string& input, const std::string& out) {
+    std::string src;
+    if (!readFile(input, src)) { std::cerr << "error: cannot open '" << input << "'\n"; return 1; }
+    DiagnosticList diag(input);
+    Lexer lexer(src, diag);
+    std::vector<Token> tokens = lexer.tokenize();
+    if (diag.hasErrors()) {
+        diag.print(std::cerr);
+        std::cerr << "Lexing failed: " << diag.count() << " error(s).\n";
+        return 1;
+    }
+    if (!TokenFile::write(out, tokens, input)) { std::cerr << "error: cannot write '" << out << "'\n"; return 1; }
+    std::cout << "[lexer]  OK  " << tokens.size() - 1 << " tokens -> " << out << "\n";
+    return 0;
+}
+
+int runParse(const std::string& tokensPath, const std::string& out,
+             const std::string& tracePath, const std::string& grammarPath) {
+    std::vector<Token> tokens;
+    std::string sourceName, err;
+    if (!TokenFile::read(tokensPath, tokens, sourceName, err)) { std::cerr << "error: " << err << "\n"; return 1; }
+
+    Grammar grammar;
+    if (!loadGrammar(grammarPath, grammar)) return 3;
+
+    DiagnosticList diag(sourceName);
+    Parser parser(grammar, diag);
+    std::ofstream traceFile;
+    if (!tracePath.empty()) {
+        makeParentDirs(tracePath);
+        traceFile.open(tracePath);
+        traceFile << "step\taction\tdetail\n";
+    }
+    auto tree = parser.parse(tokens, tracePath.empty() ? nullptr : &traceFile);
+    if (!tree) {
+        diag.print(std::cerr);
+        std::cerr << "Parsing failed: " << diag.count() << " error(s).\n";
+        return 1;
+    }
+    makeParentDirs(out);
+    std::ofstream f(out);
+    if (!f) { std::cerr << "error: cannot write '" << out << "'\n"; return 1; }
+    f << "# CITU parse tree\n# source: " << sourceName << "\n";
+    Parser::dumpTree(f, *tree);
+    std::cout << "[parser] OK  " << parser.productionsApplied() << " productions -> " << out << "\n";
+    if (!tracePath.empty()) std::cout << "[parser] trace -> " << tracePath << "\n";
+    return 0;
+}
+
+int runGrammar(const std::string& out, const std::string& grammarPath) {
+    Grammar g;
+    std::string err;
+    if (!Grammar::load(grammarPath, g, err)) { std::cerr << "error: " << err << "\n"; return 3; }
+    if (out.empty()) {
+        g.dump(std::cout);
+    } else {
+        makeParentDirs(out);
+        std::ofstream f(out);
+        g.dump(f);
+        std::cout << "[grammar] report -> " << out << "\n";
+    }
+    return g.conflicts().empty() ? 0 : 3;
+}
+
+} // namespace
+
+int main(int argc, char* argv[]) {
+    if (argc < 2) { std::cout << kUsage; return 2; }
+    std::string cmd = argv[1];
+    std::string input, out, outDir = "build", trace, grammarPath = kDefaultGrammar;
+    bool traceFlag = false;
+
+    for (int i = 2; i < argc; ++i) {
+        std::string a = argv[i];
+        if (a == "-o" && i + 1 < argc) out = argv[++i];
+        else if (a == "--out-dir" && i + 1 < argc) outDir = argv[++i];
+        else if (a == "--grammar" && i + 1 < argc) grammarPath = argv[++i];
+        else if (a == "--trace") {
+            if (cmd == "parse" && i + 1 < argc) trace = argv[++i];
+            else traceFlag = true;
+        }
+        else if (!a.empty() && a[0] != '-') input = a;
+        else { std::cerr << "unknown option: " << a << "\n" << kUsage; return 2; }
+    }
+
+    if (cmd == "grammar") return runGrammar(out, grammarPath);
+    if (input.empty()) { std::cout << kUsage; return 2; }
+    std::string stem = fileStem(input);
+
+    if (cmd == "lex")   return runLex(input, out.empty() ? outPath(outDir, stem, ".tokens") : out);
+    if (cmd == "parse") return runParse(input, out.empty() ? outPath(outDir, stem, ".parse") : out, trace, grammarPath);
+    if (cmd == "front") {
+        std::string tokensPath = outPath(outDir, stem, ".tokens");
+        if (int rc = runLex(input, tokensPath)) return rc;
+        return runParse(tokensPath, outPath(outDir, stem, ".parse"),
+                        traceFlag ? outPath(outDir, stem, ".trace") : "", grammarPath);
+    }
+    std::cerr << "unknown command: " << cmd << "\n" << kUsage;
+    return 2;
+}

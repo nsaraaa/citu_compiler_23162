@@ -1,0 +1,59 @@
+// CITU sample program
+struct Student
+shuru
+    int age;
+    float marks;
+khatam
+
+int counter = 0;
+
+kaam int add(int a, int b)
+shuru
+    wapas a + b;
+khatam
+
+kaam void greet()
+shuru
+    likho("Hello from CITU\n");
+khatam
+
+shuru
+    struct Student s;
+    int nums[5];
+    int i;
+    char grade = 'A';
+    bool ok = sach;
+
+    s.age = 20;
+    s.marks = 87.5;
+    greet();
+
+    liye (int j = 0; j < 5; j = j + 1)
+    shuru
+        nums[j] = -j * 2 + 1;
+        agar (j == 3)
+        shuru
+            jari;
+        khatam
+    khatam
+
+    padho(i);
+    agar (i > 10 aur nahi (i == 15) ya ok)
+    shuru
+        likho(add(i, 5));
+    khatam
+    warna agar (i < 0)
+    shuru
+        likho("negative");
+    khatam
+    warna
+    shuru
+        likho(s.age);
+    khatam
+
+    jabtak (i < 20)
+    shuru
+        i = i + 1;
+        agar (i == 18) shuru nikalo; khatam
+    khatam
+khatam

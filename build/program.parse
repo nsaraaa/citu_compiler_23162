@@ -1,0 +1,990 @@
+# CITU parse tree
+# source: examples\program.citu
+PROGRAM
+  ITEMS
+    ITEM
+      'struct' (struct) @2:1
+      'Student' (id) @2:8
+      STRUCT_ITEM
+        'shuru' (shuru) @3:1
+        FIELDS
+          FIELD
+            PTYPE
+              'int' (int) @4:5
+            'age' (id) @4:9
+            FIELD_REST
+              ';' (;) @4:12
+          FIELDS
+            FIELD
+              PTYPE
+                'float' (float) @5:5
+              'marks' (id) @5:11
+              FIELD_REST
+                ';' (;) @5:16
+            FIELDS
+              eps
+        'khatam' (khatam) @6:1
+    ITEMS
+      ITEM
+        PTYPE
+          'int' (int) @8:1
+        'counter' (id) @8:5
+        DECL_REST
+          '=' (=) @8:13
+          EXPR
+            OR_EXPR
+              AND_EXPR
+                NOT_EXPR
+                  REL_EXPR
+                    ARITH
+                      TERM
+                        UNARY
+                          PRIMARY
+                            '0' (intlit) @8:15
+                        TERM_TAIL
+                          eps
+                      ARITH_TAIL
+                        eps
+                    REL_TAIL
+                      eps
+                AND_TAIL
+                  eps
+              OR_TAIL
+                eps
+          ';' (;) @8:16
+      ITEMS
+        ITEM
+          'kaam' (kaam) @10:1
+          RTYPE
+            PTYPE
+              'int' (int) @10:6
+          'add' (id) @10:10
+          '(' (() @10:13
+          PARAMS
+            PARAM
+              PTYPE
+                'int' (int) @10:14
+              'a' (id) @10:18
+            PARAMS_TAIL
+              ',' (,) @10:19
+              PARAM
+                PTYPE
+                  'int' (int) @10:21
+                'b' (id) @10:25
+              PARAMS_TAIL
+                eps
+          ')' ()) @10:26
+          BLOCK
+            'shuru' (shuru) @11:1
+            STMTS
+              STMT
+                'wapas' (wapas) @12:5
+                RET_VAL
+                  EXPR
+                    OR_EXPR
+                      AND_EXPR
+                        NOT_EXPR
+                          REL_EXPR
+                            ARITH
+                              TERM
+                                UNARY
+                                  PRIMARY
+                                    'a' (id) @12:11
+                                    ID_EXPR
+                                      SUFFIX
+                                        eps
+                                TERM_TAIL
+                                  eps
+                              ARITH_TAIL
+                                '+' (+) @12:13
+                                TERM
+                                  UNARY
+                                    PRIMARY
+                                      'b' (id) @12:15
+                                      ID_EXPR
+                                        SUFFIX
+                                          eps
+                                  TERM_TAIL
+                                    eps
+                                ARITH_TAIL
+                                  eps
+                            REL_TAIL
+                              eps
+                        AND_TAIL
+                          eps
+                      OR_TAIL
+                        eps
+                ';' (;) @12:16
+              STMTS
+                eps
+            'khatam' (khatam) @13:1
+        ITEMS
+          ITEM
+            'kaam' (kaam) @15:1
+            RTYPE
+              'void' (void) @15:6
+            'greet' (id) @15:11
+            '(' (() @15:16
+            PARAMS
+              eps
+            ')' ()) @15:17
+            BLOCK
+              'shuru' (shuru) @16:1
+              STMTS
+                STMT
+                  'likho' (likho) @17:5
+                  '(' (() @17:10
+                  EXPR
+                    OR_EXPR
+                      AND_EXPR
+                        NOT_EXPR
+                          REL_EXPR
+                            ARITH
+                              TERM
+                                UNARY
+                                  PRIMARY
+                                    '"Hello from CITU\n"' (strlit) @17:11
+                                TERM_TAIL
+                                  eps
+                              ARITH_TAIL
+                                eps
+                            REL_TAIL
+                              eps
+                        AND_TAIL
+                          eps
+                      OR_TAIL
+                        eps
+                  ')' ()) @17:30
+                  ';' (;) @17:31
+                STMTS
+                  eps
+              'khatam' (khatam) @18:1
+          ITEMS
+            ITEM
+              'shuru' (shuru) @20:1
+              STMTS
+                STMT
+                  'struct' (struct) @21:5
+                  'Student' (id) @21:12
+                  's' (id) @21:20
+                  DECL_REST
+                    ';' (;) @21:21
+                STMTS
+                  STMT
+                    PTYPE
+                      'int' (int) @22:5
+                    'nums' (id) @22:9
+                    DECL_REST
+                      '[' ([) @22:13
+                      '5' (intlit) @22:14
+                      ']' (]) @22:15
+                      ';' (;) @22:16
+                  STMTS
+                    STMT
+                      PTYPE
+                        'int' (int) @23:5
+                      'i' (id) @23:9
+                      DECL_REST
+                        ';' (;) @23:10
+                    STMTS
+                      STMT
+                        PTYPE
+                          'char' (char) @24:5
+                        'grade' (id) @24:10
+                        DECL_REST
+                          '=' (=) @24:16
+                          EXPR
+                            OR_EXPR
+                              AND_EXPR
+                                NOT_EXPR
+                                  REL_EXPR
+                                    ARITH
+                                      TERM
+                                        UNARY
+                                          PRIMARY
+                                            ''A'' (charlit) @24:18
+                                        TERM_TAIL
+                                          eps
+                                      ARITH_TAIL
+                                        eps
+                                    REL_TAIL
+                                      eps
+                                AND_TAIL
+                                  eps
+                              OR_TAIL
+                                eps
+                          ';' (;) @24:21
+                      STMTS
+                        STMT
+                          PTYPE
+                            'bool' (bool) @25:5
+                          'ok' (id) @25:10
+                          DECL_REST
+                            '=' (=) @25:13
+                            EXPR
+                              OR_EXPR
+                                AND_EXPR
+                                  NOT_EXPR
+                                    REL_EXPR
+                                      ARITH
+                                        TERM
+                                          UNARY
+                                            PRIMARY
+                                              'sach' (sach) @25:15
+                                          TERM_TAIL
+                                            eps
+                                        ARITH_TAIL
+                                          eps
+                                      REL_TAIL
+                                        eps
+                                  AND_TAIL
+                                    eps
+                                OR_TAIL
+                                  eps
+                            ';' (;) @25:19
+                        STMTS
+                          STMT
+                            's' (id) @27:5
+                            ID_STMT
+                              SUFFIX
+                                '.' (.) @27:6
+                                'age' (id) @27:7
+                                SUFFIX
+                                  eps
+                              '=' (=) @27:11
+                              EXPR
+                                OR_EXPR
+                                  AND_EXPR
+                                    NOT_EXPR
+                                      REL_EXPR
+                                        ARITH
+                                          TERM
+                                            UNARY
+                                              PRIMARY
+                                                '20' (intlit) @27:13
+                                            TERM_TAIL
+                                              eps
+                                          ARITH_TAIL
+                                            eps
+                                        REL_TAIL
+                                          eps
+                                    AND_TAIL
+                                      eps
+                                  OR_TAIL
+                                    eps
+                              ';' (;) @27:15
+                          STMTS
+                            STMT
+                              's' (id) @28:5
+                              ID_STMT
+                                SUFFIX
+                                  '.' (.) @28:6
+                                  'marks' (id) @28:7
+                                  SUFFIX
+                                    eps
+                                '=' (=) @28:13
+                                EXPR
+                                  OR_EXPR
+                                    AND_EXPR
+                                      NOT_EXPR
+                                        REL_EXPR
+                                          ARITH
+                                            TERM
+                                              UNARY
+                                                PRIMARY
+                                                  '87.5' (floatlit) @28:15
+                                              TERM_TAIL
+                                                eps
+                                            ARITH_TAIL
+                                              eps
+                                          REL_TAIL
+                                            eps
+                                      AND_TAIL
+                                        eps
+                                    OR_TAIL
+                                      eps
+                                ';' (;) @28:19
+                            STMTS
+                              STMT
+                                'greet' (id) @29:5
+                                ID_STMT
+                                  '(' (() @29:10
+                                  ARGS
+                                    eps
+                                  ')' ()) @29:11
+                                  ';' (;) @29:12
+                              STMTS
+                                STMT
+                                  'liye' (liye) @31:5
+                                  '(' (() @31:10
+                                  FOR_INIT
+                                    PTYPE
+                                      'int' (int) @31:11
+                                    'j' (id) @31:15
+                                    '=' (=) @31:17
+                                    EXPR
+                                      OR_EXPR
+                                        AND_EXPR
+                                          NOT_EXPR
+                                            REL_EXPR
+                                              ARITH
+                                                TERM
+                                                  UNARY
+                                                    PRIMARY
+                                                      '0' (intlit) @31:19
+                                                  TERM_TAIL
+                                                    eps
+                                                ARITH_TAIL
+                                                  eps
+                                              REL_TAIL
+                                                eps
+                                          AND_TAIL
+                                            eps
+                                        OR_TAIL
+                                          eps
+                                  ';' (;) @31:20
+                                  EXPR_OPT
+                                    EXPR
+                                      OR_EXPR
+                                        AND_EXPR
+                                          NOT_EXPR
+                                            REL_EXPR
+                                              ARITH
+                                                TERM
+                                                  UNARY
+                                                    PRIMARY
+                                                      'j' (id) @31:22
+                                                      ID_EXPR
+                                                        SUFFIX
+                                                          eps
+                                                  TERM_TAIL
+                                                    eps
+                                                ARITH_TAIL
+                                                  eps
+                                              REL_TAIL
+                                                REL_OP
+                                                  '<' (<) @31:24
+                                                ARITH
+                                                  TERM
+                                                    UNARY
+                                                      PRIMARY
+                                                        '5' (intlit) @31:26
+                                                    TERM_TAIL
+                                                      eps
+                                                  ARITH_TAIL
+                                                    eps
+                                          AND_TAIL
+                                            eps
+                                        OR_TAIL
+                                          eps
+                                  ';' (;) @31:27
+                                  FOR_UPDATE
+                                    'j' (id) @31:29
+                                    SUFFIX
+                                      eps
+                                    '=' (=) @31:31
+                                    EXPR
+                                      OR_EXPR
+                                        AND_EXPR
+                                          NOT_EXPR
+                                            REL_EXPR
+                                              ARITH
+                                                TERM
+                                                  UNARY
+                                                    PRIMARY
+                                                      'j' (id) @31:33
+                                                      ID_EXPR
+                                                        SUFFIX
+                                                          eps
+                                                  TERM_TAIL
+                                                    eps
+                                                ARITH_TAIL
+                                                  '+' (+) @31:35
+                                                  TERM
+                                                    UNARY
+                                                      PRIMARY
+                                                        '1' (intlit) @31:37
+                                                    TERM_TAIL
+                                                      eps
+                                                  ARITH_TAIL
+                                                    eps
+                                              REL_TAIL
+                                                eps
+                                          AND_TAIL
+                                            eps
+                                        OR_TAIL
+                                          eps
+                                  ')' ()) @31:38
+                                  BLOCK
+                                    'shuru' (shuru) @32:5
+                                    STMTS
+                                      STMT
+                                        'nums' (id) @33:9
+                                        ID_STMT
+                                          SUFFIX
+                                            '[' ([) @33:13
+                                            EXPR
+                                              OR_EXPR
+                                                AND_EXPR
+                                                  NOT_EXPR
+                                                    REL_EXPR
+                                                      ARITH
+                                                        TERM
+                                                          UNARY
+                                                            PRIMARY
+                                                              'j' (id) @33:14
+                                                              ID_EXPR
+                                                                SUFFIX
+                                                                  eps
+                                                          TERM_TAIL
+                                                            eps
+                                                        ARITH_TAIL
+                                                          eps
+                                                      REL_TAIL
+                                                        eps
+                                                  AND_TAIL
+                                                    eps
+                                                OR_TAIL
+                                                  eps
+                                            ']' (]) @33:15
+                                            SUFFIX
+                                              eps
+                                          '=' (=) @33:17
+                                          EXPR
+                                            OR_EXPR
+                                              AND_EXPR
+                                                NOT_EXPR
+                                                  REL_EXPR
+                                                    ARITH
+                                                      TERM
+                                                        UNARY
+                                                          '-' (-) @33:19
+                                                          UNARY
+                                                            PRIMARY
+                                                              'j' (id) @33:20
+                                                              ID_EXPR
+                                                                SUFFIX
+                                                                  eps
+                                                        TERM_TAIL
+                                                          '*' (*) @33:22
+                                                          UNARY
+                                                            PRIMARY
+                                                              '2' (intlit) @33:24
+                                                          TERM_TAIL
+                                                            eps
+                                                      ARITH_TAIL
+                                                        '+' (+) @33:26
+                                                        TERM
+                                                          UNARY
+                                                            PRIMARY
+                                                              '1' (intlit) @33:28
+                                                          TERM_TAIL
+                                                            eps
+                                                        ARITH_TAIL
+                                                          eps
+                                                    REL_TAIL
+                                                      eps
+                                                AND_TAIL
+                                                  eps
+                                              OR_TAIL
+                                                eps
+                                          ';' (;) @33:29
+                                      STMTS
+                                        STMT
+                                          'agar' (agar) @34:9
+                                          '(' (() @34:14
+                                          EXPR
+                                            OR_EXPR
+                                              AND_EXPR
+                                                NOT_EXPR
+                                                  REL_EXPR
+                                                    ARITH
+                                                      TERM
+                                                        UNARY
+                                                          PRIMARY
+                                                            'j' (id) @34:15
+                                                            ID_EXPR
+                                                              SUFFIX
+                                                                eps
+                                                        TERM_TAIL
+                                                          eps
+                                                      ARITH_TAIL
+                                                        eps
+                                                    REL_TAIL
+                                                      REL_OP
+                                                        '==' (==) @34:17
+                                                      ARITH
+                                                        TERM
+                                                          UNARY
+                                                            PRIMARY
+                                                              '3' (intlit) @34:20
+                                                          TERM_TAIL
+                                                            eps
+                                                        ARITH_TAIL
+                                                          eps
+                                                AND_TAIL
+                                                  eps
+                                              OR_TAIL
+                                                eps
+                                          ')' ()) @34:21
+                                          BLOCK
+                                            'shuru' (shuru) @35:9
+                                            STMTS
+                                              STMT
+                                                'jari' (jari) @36:13
+                                                ';' (;) @36:17
+                                              STMTS
+                                                eps
+                                            'khatam' (khatam) @37:9
+                                          ELSE_PART
+                                            eps
+                                        STMTS
+                                          eps
+                                    'khatam' (khatam) @38:5
+                                STMTS
+                                  STMT
+                                    'padho' (padho) @40:5
+                                    '(' (() @40:10
+                                    'i' (id) @40:11
+                                    SUFFIX
+                                      eps
+                                    ')' ()) @40:12
+                                    ';' (;) @40:13
+                                  STMTS
+                                    STMT
+                                      'agar' (agar) @41:5
+                                      '(' (() @41:10
+                                      EXPR
+                                        OR_EXPR
+                                          AND_EXPR
+                                            NOT_EXPR
+                                              REL_EXPR
+                                                ARITH
+                                                  TERM
+                                                    UNARY
+                                                      PRIMARY
+                                                        'i' (id) @41:11
+                                                        ID_EXPR
+                                                          SUFFIX
+                                                            eps
+                                                    TERM_TAIL
+                                                      eps
+                                                  ARITH_TAIL
+                                                    eps
+                                                REL_TAIL
+                                                  REL_OP
+                                                    '>' (>) @41:13
+                                                  ARITH
+                                                    TERM
+                                                      UNARY
+                                                        PRIMARY
+                                                          '10' (intlit) @41:15
+                                                      TERM_TAIL
+                                                        eps
+                                                    ARITH_TAIL
+                                                      eps
+                                            AND_TAIL
+                                              'aur' (aur) @41:18
+                                              NOT_EXPR
+                                                'nahi' (nahi) @41:22
+                                                NOT_EXPR
+                                                  REL_EXPR
+                                                    ARITH
+                                                      TERM
+                                                        UNARY
+                                                          PRIMARY
+                                                            '(' (() @41:27
+                                                            EXPR
+                                                              OR_EXPR
+                                                                AND_EXPR
+                                                                  NOT_EXPR
+                                                                    REL_EXPR
+                                                                      ARITH
+                                                                        TERM
+                                                                          UNARY
+                                                                            PRIMARY
+                                                                              'i' (id) @41:28
+                                                                              ID_EXPR
+                                                                                SUFFIX
+                                                                                  eps
+                                                                          TERM_TAIL
+                                                                            eps
+                                                                        ARITH_TAIL
+                                                                          eps
+                                                                      REL_TAIL
+                                                                        REL_OP
+                                                                          '==' (==) @41:30
+                                                                        ARITH
+                                                                          TERM
+                                                                            UNARY
+                                                                              PRIMARY
+                                                                                '15' (intlit) @41:33
+                                                                            TERM_TAIL
+                                                                              eps
+                                                                          ARITH_TAIL
+                                                                            eps
+                                                                  AND_TAIL
+                                                                    eps
+                                                                OR_TAIL
+                                                                  eps
+                                                            ')' ()) @41:35
+                                                        TERM_TAIL
+                                                          eps
+                                                      ARITH_TAIL
+                                                        eps
+                                                    REL_TAIL
+                                                      eps
+                                              AND_TAIL
+                                                eps
+                                          OR_TAIL
+                                            'ya' (ya) @41:37
+                                            AND_EXPR
+                                              NOT_EXPR
+                                                REL_EXPR
+                                                  ARITH
+                                                    TERM
+                                                      UNARY
+                                                        PRIMARY
+                                                          'ok' (id) @41:40
+                                                          ID_EXPR
+                                                            SUFFIX
+                                                              eps
+                                                      TERM_TAIL
+                                                        eps
+                                                    ARITH_TAIL
+                                                      eps
+                                                  REL_TAIL
+                                                    eps
+                                              AND_TAIL
+                                                eps
+                                            OR_TAIL
+                                              eps
+                                      ')' ()) @41:42
+                                      BLOCK
+                                        'shuru' (shuru) @42:5
+                                        STMTS
+                                          STMT
+                                            'likho' (likho) @43:9
+                                            '(' (() @43:14
+                                            EXPR
+                                              OR_EXPR
+                                                AND_EXPR
+                                                  NOT_EXPR
+                                                    REL_EXPR
+                                                      ARITH
+                                                        TERM
+                                                          UNARY
+                                                            PRIMARY
+                                                              'add' (id) @43:15
+                                                              ID_EXPR
+                                                                '(' (() @43:18
+                                                                ARGS
+                                                                  EXPR
+                                                                    OR_EXPR
+                                                                      AND_EXPR
+                                                                        NOT_EXPR
+                                                                          REL_EXPR
+                                                                            ARITH
+                                                                              TERM
+                                                                                UNARY
+                                                                                  PRIMARY
+                                                                                    'i' (id) @43:19
+                                                                                    ID_EXPR
+                                                                                      SUFFIX
+                                                                                        eps
+                                                                                TERM_TAIL
+                                                                                  eps
+                                                                              ARITH_TAIL
+                                                                                eps
+                                                                            REL_TAIL
+                                                                              eps
+                                                                        AND_TAIL
+                                                                          eps
+                                                                      OR_TAIL
+                                                                        eps
+                                                                  ARGS_TAIL
+                                                                    ',' (,) @43:20
+                                                                    EXPR
+                                                                      OR_EXPR
+                                                                        AND_EXPR
+                                                                          NOT_EXPR
+                                                                            REL_EXPR
+                                                                              ARITH
+                                                                                TERM
+                                                                                  UNARY
+                                                                                    PRIMARY
+                                                                                      '5' (intlit) @43:22
+                                                                                  TERM_TAIL
+                                                                                    eps
+                                                                                ARITH_TAIL
+                                                                                  eps
+                                                                              REL_TAIL
+                                                                                eps
+                                                                          AND_TAIL
+                                                                            eps
+                                                                        OR_TAIL
+                                                                          eps
+                                                                    ARGS_TAIL
+                                                                      eps
+                                                                ')' ()) @43:23
+                                                          TERM_TAIL
+                                                            eps
+                                                        ARITH_TAIL
+                                                          eps
+                                                      REL_TAIL
+                                                        eps
+                                                  AND_TAIL
+                                                    eps
+                                                OR_TAIL
+                                                  eps
+                                            ')' ()) @43:24
+                                            ';' (;) @43:25
+                                          STMTS
+                                            eps
+                                        'khatam' (khatam) @44:5
+                                      ELSE_PART
+                                        'warna' (warna) @45:5
+                                        ELSE_BODY
+                                          'agar' (agar) @45:11
+                                          '(' (() @45:16
+                                          EXPR
+                                            OR_EXPR
+                                              AND_EXPR
+                                                NOT_EXPR
+                                                  REL_EXPR
+                                                    ARITH
+                                                      TERM
+                                                        UNARY
+                                                          PRIMARY
+                                                            'i' (id) @45:17
+                                                            ID_EXPR
+                                                              SUFFIX
+                                                                eps
+                                                        TERM_TAIL
+                                                          eps
+                                                      ARITH_TAIL
+                                                        eps
+                                                    REL_TAIL
+                                                      REL_OP
+                                                        '<' (<) @45:19
+                                                      ARITH
+                                                        TERM
+                                                          UNARY
+                                                            PRIMARY
+                                                              '0' (intlit) @45:21
+                                                          TERM_TAIL
+                                                            eps
+                                                        ARITH_TAIL
+                                                          eps
+                                                AND_TAIL
+                                                  eps
+                                              OR_TAIL
+                                                eps
+                                          ')' ()) @45:22
+                                          BLOCK
+                                            'shuru' (shuru) @46:5
+                                            STMTS
+                                              STMT
+                                                'likho' (likho) @47:9
+                                                '(' (() @47:14
+                                                EXPR
+                                                  OR_EXPR
+                                                    AND_EXPR
+                                                      NOT_EXPR
+                                                        REL_EXPR
+                                                          ARITH
+                                                            TERM
+                                                              UNARY
+                                                                PRIMARY
+                                                                  '"negative"' (strlit) @47:15
+                                                              TERM_TAIL
+                                                                eps
+                                                            ARITH_TAIL
+                                                              eps
+                                                          REL_TAIL
+                                                            eps
+                                                      AND_TAIL
+                                                        eps
+                                                    OR_TAIL
+                                                      eps
+                                                ')' ()) @47:25
+                                                ';' (;) @47:26
+                                              STMTS
+                                                eps
+                                            'khatam' (khatam) @48:5
+                                          ELSE_PART
+                                            'warna' (warna) @49:5
+                                            ELSE_BODY
+                                              BLOCK
+                                                'shuru' (shuru) @50:5
+                                                STMTS
+                                                  STMT
+                                                    'likho' (likho) @51:9
+                                                    '(' (() @51:14
+                                                    EXPR
+                                                      OR_EXPR
+                                                        AND_EXPR
+                                                          NOT_EXPR
+                                                            REL_EXPR
+                                                              ARITH
+                                                                TERM
+                                                                  UNARY
+                                                                    PRIMARY
+                                                                      's' (id) @51:15
+                                                                      ID_EXPR
+                                                                        SUFFIX
+                                                                          '.' (.) @51:16
+                                                                          'age' (id) @51:17
+                                                                          SUFFIX
+                                                                            eps
+                                                                  TERM_TAIL
+                                                                    eps
+                                                                ARITH_TAIL
+                                                                  eps
+                                                              REL_TAIL
+                                                                eps
+                                                          AND_TAIL
+                                                            eps
+                                                        OR_TAIL
+                                                          eps
+                                                    ')' ()) @51:20
+                                                    ';' (;) @51:21
+                                                  STMTS
+                                                    eps
+                                                'khatam' (khatam) @52:5
+                                    STMTS
+                                      STMT
+                                        'jabtak' (jabtak) @54:5
+                                        '(' (() @54:12
+                                        EXPR
+                                          OR_EXPR
+                                            AND_EXPR
+                                              NOT_EXPR
+                                                REL_EXPR
+                                                  ARITH
+                                                    TERM
+                                                      UNARY
+                                                        PRIMARY
+                                                          'i' (id) @54:13
+                                                          ID_EXPR
+                                                            SUFFIX
+                                                              eps
+                                                      TERM_TAIL
+                                                        eps
+                                                    ARITH_TAIL
+                                                      eps
+                                                  REL_TAIL
+                                                    REL_OP
+                                                      '<' (<) @54:15
+                                                    ARITH
+                                                      TERM
+                                                        UNARY
+                                                          PRIMARY
+                                                            '20' (intlit) @54:17
+                                                        TERM_TAIL
+                                                          eps
+                                                      ARITH_TAIL
+                                                        eps
+                                              AND_TAIL
+                                                eps
+                                            OR_TAIL
+                                              eps
+                                        ')' ()) @54:19
+                                        BLOCK
+                                          'shuru' (shuru) @55:5
+                                          STMTS
+                                            STMT
+                                              'i' (id) @56:9
+                                              ID_STMT
+                                                SUFFIX
+                                                  eps
+                                                '=' (=) @56:11
+                                                EXPR
+                                                  OR_EXPR
+                                                    AND_EXPR
+                                                      NOT_EXPR
+                                                        REL_EXPR
+                                                          ARITH
+                                                            TERM
+                                                              UNARY
+                                                                PRIMARY
+                                                                  'i' (id) @56:13
+                                                                  ID_EXPR
+                                                                    SUFFIX
+                                                                      eps
+                                                              TERM_TAIL
+                                                                eps
+                                                            ARITH_TAIL
+                                                              '+' (+) @56:15
+                                                              TERM
+                                                                UNARY
+                                                                  PRIMARY
+                                                                    '1' (intlit) @56:17
+                                                                TERM_TAIL
+                                                                  eps
+                                                              ARITH_TAIL
+                                                                eps
+                                                          REL_TAIL
+                                                            eps
+                                                      AND_TAIL
+                                                        eps
+                                                    OR_TAIL
+                                                      eps
+                                                ';' (;) @56:18
+                                            STMTS
+                                              STMT
+                                                'agar' (agar) @57:9
+                                                '(' (() @57:14
+                                                EXPR
+                                                  OR_EXPR
+                                                    AND_EXPR
+                                                      NOT_EXPR
+                                                        REL_EXPR
+                                                          ARITH
+                                                            TERM
+                                                              UNARY
+                                                                PRIMARY
+                                                                  'i' (id) @57:15
+                                                                  ID_EXPR
+                                                                    SUFFIX
+                                                                      eps
+                                                              TERM_TAIL
+                                                                eps
+                                                            ARITH_TAIL
+                                                              eps
+                                                          REL_TAIL
+                                                            REL_OP
+                                                              '==' (==) @57:17
+                                                            ARITH
+                                                              TERM
+                                                                UNARY
+                                                                  PRIMARY
+                                                                    '18' (intlit) @57:20
+                                                                TERM_TAIL
+                                                                  eps
+                                                              ARITH_TAIL
+                                                                eps
+                                                      AND_TAIL
+                                                        eps
+                                                    OR_TAIL
+                                                      eps
+                                                ')' ()) @57:22
+                                                BLOCK
+                                                  'shuru' (shuru) @57:24
+                                                  STMTS
+                                                    STMT
+                                                      'nikalo' (nikalo) @57:30
+                                                      ';' (;) @57:36
+                                                    STMTS
+                                                      eps
+                                                  'khatam' (khatam) @57:38
+                                                ELSE_PART
+                                                  eps
+                                              STMTS
+                                                eps
+                                          'khatam' (khatam) @58:5
+                                      STMTS
+                                        eps
+              'khatam' (khatam) @59:1
+            ITEMS
+              eps
