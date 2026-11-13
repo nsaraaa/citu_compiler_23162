@@ -15,7 +15,7 @@ using namespace citu;
 
 namespace {
 
-const char* kDefaultGrammar = "grammar/citu.grammar.txt";
+const char* kDefaultGrammar = "docs/grammar/citu.grammar.txt";
 
 const char* kUsage =
     "CITU Compiler - front end (lexer + LL(1) parser)\n\n"
@@ -24,7 +24,7 @@ const char* kUsage =
     "  citu parse   <tokens_file>   [-o parse_file] [--trace trace_file] [--grammar file]\n"
     "  citu front   <program.citu>  [--out-dir dir] [--trace] [--grammar file]\n"
     "  citu grammar [-o report_file] [--grammar file]\n\n"
-    "Defaults: grammar = grammar/citu.grammar.txt\n"
+    "Defaults: grammar = docs/grammar/citu.grammar.txt\n"
     "          intermediates = build/<name>.tokens, build/<name>.parse\n";
 
 std::string outPath(const std::string& dir, const std::string& stem, const std::string& ext) {

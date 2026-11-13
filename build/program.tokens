@@ -1,5 +1,5 @@
 # CITU token stream v1
-# source: examples\program.citu
+# source: docs\examples\program.citu
 # line	col	type	lexeme
 2	1	KEYWORD	struct
 2	8	IDENTIFIER	Student

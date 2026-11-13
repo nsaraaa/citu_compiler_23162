@@ -1,5 +1,5 @@
 # CITU token stream v1
-# source: tests\test3.citu
+# source: docs\examples\invalid\test3.citu
 # line	col	type	lexeme
 1	1	KEYWORD	shuru
 2	5	KEYWORD	int
