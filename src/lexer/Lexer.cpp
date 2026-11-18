@@ -1,19 +1,13 @@
 #include "lexer/Lexer.h"
 #include <cctype>
+#include <cstdint>
+#include <stdexcept>
 #include <unordered_map>
-#include <unordered_set>
 
 namespace citu {
 namespace {
 
-const std::unordered_set<std::string> kKeywords = {
-    "shuru", "khatam", "kaam", "agar", "warna", "jabtak", "liye",
-    "nikalo", "jari", "wapas", "likho", "padho",
-    "aur", "ya", "nahi", "sach", "jhoot",
-    "int", "float", "char", "bool", "void", "struct"
-};
 
-// Constructs that are deliberately NOT part of CITU.
 const std::unordered_map<std::string, std::string> kUnsupported = {
     {"karo",  "do-while loops ('karo') are not supported in CITU"},
     {"class", "classes are not supported in CITU; use 'struct' instead"}
@@ -24,6 +18,16 @@ bool isIdChar(char c)  { return std::isalnum(static_cast<unsigned char>(c)) || c
 bool isDigit(char c)   { return c >= '0' && c <= '9'; }
 bool isEscape(char c) {
     return c == 'n' || c == 't' || c == 'r' || c == '0' || c == '\\' || c == '"' || c == '\'';
+}
+
+std::string decode(const std::string& body) {
+    std::string r;
+    for (size_t i = 0; i < body.size(); ++i) {
+        if (body[i] != '\\') { r += body[i]; continue; }
+        char n = body[++i];
+        r += (n == 'n') ? '\n' : (n == 't') ? '\t' : (n == 'r') ? '\r' : (n == '0') ? '\0' : n;
+    }
+    return r;
 }
 
 } // namespace
@@ -43,7 +47,32 @@ void Lexer::emit(std::vector<Token>& out, TokenType t, size_t start, int l, int 
     tok.lexeme = src_.substr(start, pos_ - start);
     tok.line = l;
     tok.col = c;
-    out.push_back(tok);
+    tok.offset = start;
+    tok.length = pos_ - start;
+    try {
+        switch (t) {
+            case TokenType::INT_LITERAL: {
+                long long v = std::stoll(tok.lexeme);
+                if (v > INT32_MAX) throw std::out_of_range("int");
+                tok.value = std::to_string(v);
+                break;
+            }
+            case TokenType::FLOAT_LITERAL:
+                (void)std::stod(tok.lexeme);   // throws if out of range
+                tok.value = tok.lexeme;
+                break;
+            case TokenType::CHAR_LITERAL:
+            case TokenType::STRING_LITERAL:
+                tok.value = decode(tok.lexeme.substr(1, tok.lexeme.size() - 2));
+                break;
+            default:
+                break;
+        }
+    } catch (const std::out_of_range&) {
+        error(l, c, "numeric literal '" + tok.lexeme + "' is out of range");
+        return;
+    }
+    out.push_back(std::move(tok));
 }
 
 std::vector<Token> Lexer::tokenize() {
@@ -62,6 +91,8 @@ std::vector<Token> Lexer::tokenize() {
     e.type = TokenType::END_OF_FILE;
     e.line = line_;
     e.col = col_;
+    e.offset = src_.size();
+    e.length = 0;
     out.push_back(e);
     return out;
 }
@@ -95,7 +126,7 @@ void Lexer::scanWord(std::vector<Token>& out) {
     std::string w = src_.substr(start, pos_ - start);
     auto bad = kUnsupported.find(w);
     if (bad != kUnsupported.end()) { error(l, c, bad->second); return; }
-    emit(out, kKeywords.count(w) ? TokenType::KEYWORD : TokenType::IDENTIFIER, start, l, c);
+    emit(out, isKeyword(w) ? TokenType::KEYWORD : TokenType::IDENTIFIER, start, l, c);
 }
 
 void Lexer::scanNumber(std::vector<Token>& out) {
@@ -195,18 +226,25 @@ void Lexer::scanSymbol(std::vector<Token>& out) {
             return;
         case '&':
             advance();
+            while (peek() == '&') advance();
             error(l, c, "unexpected '&': use 'aur' for logical AND");
             return;
         case '|':
             advance();
+            while (peek() == '|') advance();
             error(l, c, "unexpected '|': use 'ya' for logical OR");
             return;
         default: {
+            unsigned char u = static_cast<unsigned char>(ch);
             advance();
+            if (u >= 0x80) {   // collapse a UTF-8 sequence into one error
+                while (!eof() && (static_cast<unsigned char>(peek()) & 0xC0) == 0x80) advance();
+                error(l, c, "unrecognized non-ASCII character");
+                return;
+            }
             std::string shown(1, ch);
-            if (static_cast<unsigned char>(ch) >= 0x80 || !std::isprint(static_cast<unsigned char>(ch))) {
+            if (!std::isprint(u)) {
                 static const char* hex = "0123456789ABCDEF";
-                unsigned char u = static_cast<unsigned char>(ch);
                 shown = std::string("\\x") + hex[u >> 4] + hex[u & 15];
             }
             error(l, c, "unrecognized character '" + shown + "'");

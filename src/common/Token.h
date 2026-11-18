@@ -1,5 +1,7 @@
 #pragma once
+#include <cstddef>
 #include <string>
+#include <unordered_set>
 
 namespace citu {
 
@@ -31,13 +33,35 @@ inline bool tokenTypeFromName(const std::string& s, TokenType& out) {
     return false;
 }
 
+inline bool isKeyword(const std::string& s) {
+    static const std::unordered_set<std::string> k = {
+        "shuru","khatam","kaam","agar","warna","jabtak","liye",
+        "nikalo","jari","wapas","likho","padho",
+        "aur","ya","nahi","sach","jhoot",
+        "int","float","char","bool","void","struct"};
+    return k.count(s) > 0;
+}
+inline bool isOperator(const std::string& s) {
+    static const std::unordered_set<std::string> k = {
+        "+","-","*","/","%","=","<",">","==","!=","<=",">="};
+    return k.count(s) > 0;
+}
+inline bool isPunctuator(const std::string& s) {
+    static const std::unordered_set<std::string> k = {
+        "(",")","{","}","[","]",",",";",":","."};
+    return k.count(s) > 0;
+}
+
 struct Token {
     TokenType type = TokenType::END_OF_FILE;
     std::string lexeme;
+    std::string value;        
     int line = 0;
     int col = 0;
+    size_t offset = 0;       
+    size_t length = 0;
 
-    // Name of this token as a grammar terminal.
+
     std::string terminal() const {
         switch (type) {
             case TokenType::IDENTIFIER:     return "id";
