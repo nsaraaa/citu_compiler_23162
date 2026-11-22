@@ -6,14 +6,19 @@ lexer, an LL(1) parser, grammar analysis, and intermediate-file output.
 ## Build
 
 ```sh
-mkdir -p bin
-g++ -std=c++17 -Isrc \
-  src/main.cpp \
-  src/common/TokenFile.cpp \
-  src/lexer/Lexer.cpp \
-  src/parser/Grammar.cpp \
-  src/parser/Parser.cpp \
-  -o bin/citu
+make
+```
+
+## Test
+
+```sh
+make test
+```
+
+Remove generated binaries and build output with:
+
+```sh
+make clean
 ```
 
 ## Run
