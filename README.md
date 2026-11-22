@@ -15,6 +15,9 @@ make
 make test
 ```
 
+The automated smoke test covers valid lexer, parser, front-end, and grammar
+invocations, invalid examples, LL(1) grammar conflicts, and command exit codes.
+
 Remove generated binaries and build output with:
 
 ```sh
