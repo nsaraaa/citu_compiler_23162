@@ -19,15 +19,7 @@ $(TARGET): $(SOURCES)
 
 test: $(TARGET)
 	@echo "Running CITU compiler tests..."
-	@$(TARGET) grammar >/dev/null
-	@$(TARGET) front docs/examples/program.citu --out-dir build --trace >/dev/null
-	@set -e; for source in docs/examples/invalid/*.citu; do \
-		if $(TARGET) front "$$source" --out-dir build >/dev/null 2>&1; then \
-			echo "Test failed: $$source should be rejected"; \
-			exit 1; \
-		fi; \
-	done
-	@echo "All tests passed."
+	@bash scripts/smoke_test.sh $(TARGET)
 
 clean:
 	@rm -rf bin build
