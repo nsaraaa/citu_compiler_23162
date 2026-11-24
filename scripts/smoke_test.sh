@@ -51,6 +51,15 @@ expect_status 0 "front valid program" \
 	"$TARGET" front "$VALID_SOURCE" \
 	--out-dir "$TEMP_DIR/front" --trace --grammar "$GRAMMAR"
 
+expect_status 0 "semantic analysis reads parse file" \
+	"$TARGET" semantic "$TEMP_DIR/front/program.parse" -o "$TEMP_DIR/program.symbols"
+if ! grep -q $'\ti\tint\t' "$TEMP_DIR/program.symbols" ||
+   ! grep -q $'\tmain$' "$TEMP_DIR/program.symbols"; then
+	fail "semantic output is missing the main-scope int declaration"
+fi
+pass_count=$((pass_count + 1))
+echo "PASS: semantic output contains main-scope int declaration"
+
 expect_status 0 "grammar report" \
 	"$TARGET" grammar -o "$TEMP_DIR/grammar.txt" --grammar "$GRAMMAR"
 
