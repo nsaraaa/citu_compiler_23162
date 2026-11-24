@@ -6,6 +6,7 @@ Each compiler stage reads one file and writes one file. Default output location 
 |---|---|---|---|
 | Lexer | `<name>.citu` | `build/<name>.tokens` | `citu lex` |
 | Parser | `build/<name>.tokens` + `docs/grammar/citu.grammar.txt` | `build/<name>.parse` (+ optional `build/<name>.trace`) | `citu parse` |
+| Semantic analysis | `build/<name>.parse` | `build/<name>.symbols` | `citu semantic` |
 | Lexer + Parser | `<name>.citu` | all of the above | `citu front` |
 | Grammar tool | `docs/grammar/citu.grammar.txt` | report file | `citu grammar` |
 
@@ -126,5 +127,18 @@ FOLLOW SETS
 LL(1) CONFLICTS: none
 ```
 
-## 5. Planned for later phases
-AST dump, symbol-table dump, three-address code, assembly, object and executable outputs will follow the same one-file-in, one-file-out rule and be documented when implemented.
+## 5. Semantic output – `.symbols`
+
+The semantic command reads the saved `.parse` tree and writes a tab-separated symbol table:
+```
+# CITU symbol table v1
+# source: <path of the .citu file>
+# scope<TAB>id<TAB>parent<TAB>kind
+scope<TAB>0<TAB>-<TAB>global
+# symbol<TAB>scope<TAB>name<TAB>type<TAB>line<TAB>col
+symbol<TAB><scope id><TAB><name><TAB><type><TAB><line><TAB><col>
+```
+Scopes are listed in traversal order. The current first pass records primitive declarations and nested block scopes.
+
+## 6. Planned for later phases
+Typed AST, three-address code, assembly, object and executable outputs will follow the same one-file-in, one-file-out rule and be documented when implemented.

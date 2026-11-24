@@ -6,10 +6,12 @@
 
 #include "common/Diagnostics.h"
 #include "common/FileUtil.h"
+#include "common/ParseTreeFile.h"
 #include "common/TokenFile.h"
 #include "lexer/Lexer.h"
 #include "parser/Grammar.h"
 #include "parser/Parser.h"
+#include "semantic/SemanticAnalyzer.h"
 
 using namespace citu;
 
@@ -22,10 +24,11 @@ const char* kUsage =
     "Usage:\n"
     "  citu lex     <program.citu>  [-o tokens_file]\n"
     "  citu parse   <tokens_file>   [-o parse_file] [--trace trace_file] [--grammar file]\n"
+    "  citu semantic <parse_file>   [-o symbols_file]\n"
     "  citu front   <program.citu>  [--out-dir dir] [--trace] [--grammar file]\n"
     "  citu grammar [-o report_file] [--grammar file]\n\n"
     "Defaults: grammar = docs/grammar/citu.grammar.txt\n"
-    "          intermediates = build/<name>.tokens, build/<name>.parse\n";
+    "          intermediates = build/<name>.tokens, build/<name>.parse, build/<name>.symbols\n";
 
 std::string outPath(const std::string& dir, const std::string& stem, const std::string& ext) {
     return (std::filesystem::path(dir) / (stem + ext)).string();
@@ -91,6 +94,23 @@ int runParse(const std::string& tokensPath, const std::string& out,
     return 0;
 }
 
+int runSemantic(const std::string& parsePath, const std::string& out) {
+    std::unique_ptr<ParseNode> tree;
+    std::string sourceName, err;
+    if (!readParseTree(parsePath, tree, sourceName, err)) {
+        std::cerr << "error: " << err << "\n";
+        return 1;
+    }
+
+    makeParentDirs(out);
+    std::ofstream file(out);
+    if (!file) { std::cerr << "error: cannot write '" << out << "'\n"; return 1; }
+    SemanticAnalyzer::writeSymbols(*tree, sourceName, file);
+    if (!file) { std::cerr << "error: failed writing '" << out << "'\n"; return 1; }
+    std::cout << "[semantic] OK  symbols -> " << out << "\n";
+    return 0;
+}
+
 int runGrammar(const std::string& out, const std::string& grammarPath) {
     Grammar g;
     std::string err;
@@ -133,6 +153,7 @@ int main(int argc, char* argv[]) {
 
     if (cmd == "lex")   return runLex(input, out.empty() ? outPath(outDir, stem, ".tokens") : out);
     if (cmd == "parse") return runParse(input, out.empty() ? outPath(outDir, stem, ".parse") : out, trace, grammarPath);
+    if (cmd == "semantic") return runSemantic(input, out.empty() ? outPath(outDir, stem, ".symbols") : out);
     if (cmd == "front") {
         std::string tokensPath = outPath(outDir, stem, ".tokens");
         if (int rc = runLex(input, tokensPath)) return rc;

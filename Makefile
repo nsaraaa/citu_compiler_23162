@@ -4,10 +4,12 @@ CXXFLAGS := -std=c++17 -Wall -Wextra -Wpedantic -Isrc
 TARGET := bin/citu
 SOURCES := \
 	src/main.cpp \
+	src/common/ParseTreeFile.cpp \
 	src/common/TokenFile.cpp \
 	src/lexer/Lexer.cpp \
 	src/parser/Grammar.cpp \
-	src/parser/Parser.cpp
+	src/parser/Parser.cpp \
+	src/semantic/SemanticAnalyzer.cpp
 
 .PHONY: all clean test
 
