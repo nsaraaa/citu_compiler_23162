@@ -60,6 +60,71 @@ fi
 pass_count=$((pass_count + 1))
 echo "PASS: semantic output contains main-scope int declaration"
 
+cat > "$TEMP_DIR/shadow.citu" <<'EOF'
+shuru
+int i = 1;
+shuru
+int i = 2;
+likho(i);
+khatam
+likho(i);
+khatam
+EOF
+mkdir -p "$TEMP_DIR/shadow"
+expect_status 0 "parse nested scope example" \
+	"$TARGET" front "$TEMP_DIR/shadow.citu" --out-dir "$TEMP_DIR/shadow"
+expect_status 0 "resolve names through scopes and allow shadowing" \
+	"$TARGET" semantic "$TEMP_DIR/shadow/shadow.parse" -o "$TEMP_DIR/shadow.symbols"
+
+cat > "$TEMP_DIR/duplicate.citu" <<'EOF'
+shuru
+int i;
+int i;
+khatam
+EOF
+mkdir -p "$TEMP_DIR/duplicate"
+expect_status 0 "parse duplicate declaration example" \
+	"$TARGET" front "$TEMP_DIR/duplicate.citu" --out-dir "$TEMP_DIR/duplicate"
+if "$TARGET" semantic "$TEMP_DIR/duplicate/duplicate.parse" \
+	-o "$TEMP_DIR/duplicate.symbols" 2>"$TEMP_DIR/duplicate.err"; then
+	fail "semantic analysis accepted a duplicate declaration"
+fi
+if ! grep -q "duplicate declaration of 'i'" "$TEMP_DIR/duplicate.err"; then
+	fail "duplicate declaration diagnostic was not reported"
+fi
+if ! grep -q "duplicate.citu:3:5: error \[semantic\]" "$TEMP_DIR/duplicate.err" ||
+   [ -e "$TEMP_DIR/duplicate.symbols" ]; then
+	fail "duplicate declaration should report its location without writing symbols"
+fi
+pass_count=$((pass_count + 1))
+echo "PASS: reject duplicate declaration"
+
+cat > "$TEMP_DIR/undeclared.citu" <<'EOF'
+shuru
+likho(missing);
+missing();
+khatam
+EOF
+mkdir -p "$TEMP_DIR/undeclared"
+expect_status 0 "parse undeclared name example" \
+	"$TARGET" front "$TEMP_DIR/undeclared.citu" --out-dir "$TEMP_DIR/undeclared"
+if "$TARGET" semantic "$TEMP_DIR/undeclared/undeclared.parse" \
+	-o "$TEMP_DIR/undeclared.symbols" 2>"$TEMP_DIR/undeclared.err"; then
+	fail "semantic analysis accepted an undeclared name"
+fi
+if ! grep -q "use of undeclared name 'missing'" "$TEMP_DIR/undeclared.err"; then
+	fail "undeclared-name diagnostic was not reported"
+fi
+if ! grep -q "use of undeclared function 'missing'" "$TEMP_DIR/undeclared.err"; then
+	fail "undeclared-function diagnostic was not reported"
+fi
+if ! grep -q "undeclared.citu:2:7: error \[semantic\]" "$TEMP_DIR/undeclared.err" ||
+   [ -e "$TEMP_DIR/undeclared.symbols" ]; then
+	fail "undeclared name should report its location without writing symbols"
+fi
+pass_count=$((pass_count + 1))
+echo "PASS: reject undeclared name"
+
 expect_status 0 "grammar report" \
 	"$TARGET" grammar -o "$TEMP_DIR/grammar.txt" --grammar "$GRAMMAR"
 

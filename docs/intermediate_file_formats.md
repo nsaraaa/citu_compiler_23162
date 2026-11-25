@@ -10,7 +10,7 @@ Each compiler stage reads one file and writes one file. Default output location 
 | Lexer + Parser | `<name>.citu` | all of the above | `citu front` |
 | Grammar tool | `docs/grammar/citu.grammar.txt` | report file | `citu grammar` |
 
-Errors are not written to intermediate files; they go to **stderr** as `file:line:col: error [lexer|parser]: message`. Exit codes: `0` success, `1` source error, `2` usage error, `3` grammar problem.
+Errors are not written to intermediate files; they go to **stderr** as `file:line:col: error [lexer|parser|semantic]: message`. Exit codes: `0` success, `1` source error, `2` usage error, `3` grammar problem.
 
 ## 1. Lexer output – `.tokens`
 
@@ -138,7 +138,7 @@ scope<TAB>0<TAB>-<TAB>global
 # symbol<TAB>scope<TAB>name<TAB>type<TAB>line<TAB>col
 symbol<TAB><scope id><TAB><name><TAB><type><TAB><line><TAB><col>
 ```
-Scopes are listed in traversal order. The current first pass records primitive declarations and nested block scopes.
+Scopes are listed in traversal order. This pass records primitive and struct-variable declarations, function names, and parameters. It resolves names through enclosing scopes, permits shadowing in nested scopes, and reports duplicate declarations in one scope or uses of undeclared names. A failed analysis reports errors to stderr and does not write a `.symbols` file. Full type checking is not implemented yet.
 
 ## 6. Planned for later phases
 Typed AST, three-address code, assembly, object and executable outputs will follow the same one-file-in, one-file-out rule and be documented when implemented.

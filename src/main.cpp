@@ -1,6 +1,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -102,10 +103,18 @@ int runSemantic(const std::string& parsePath, const std::string& out) {
         return 1;
     }
 
+    std::ostringstream symbols;
+    DiagnosticList diag(sourceName);
+    if (!SemanticAnalyzer::writeSymbols(*tree, sourceName, symbols, diag)) {
+        diag.print(std::cerr);
+        std::cerr << "Semantic analysis failed: " << diag.count() << " error(s).\n";
+        return 1;
+    }
+
     makeParentDirs(out);
     std::ofstream file(out);
     if (!file) { std::cerr << "error: cannot write '" << out << "'\n"; return 1; }
-    SemanticAnalyzer::writeSymbols(*tree, sourceName, file);
+    file << symbols.str();
     if (!file) { std::cerr << "error: failed writing '" << out << "'\n"; return 1; }
     std::cout << "[semantic] OK  symbols -> " << out << "\n";
     return 0;
