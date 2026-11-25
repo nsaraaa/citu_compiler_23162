@@ -10,7 +10,7 @@ Each compiler stage reads one file and writes one file. Default output location 
 | Lexer + Parser | `<name>.citu` | all of the above | `citu front` |
 | Grammar tool | `docs/grammar/citu.grammar.txt` | report file | `citu grammar` |
 
-Errors are not written to intermediate files; they go to **stderr** as `file:line:col: error [lexer|parser]: message`. Exit codes: `0` success, `1` source error, `2` usage error, `3` grammar problem.
+Errors are not written to intermediate files; they go to **stderr** as `file:line:col: error [lexer|parser|semantic]: message`. Exit codes: `0` success, `1` source error, `2` usage error, `3` grammar problem.
 
 ## 1. Lexer output – `.tokens`
 

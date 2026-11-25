@@ -92,5 +92,5 @@ class Parser {
 - Each step: pop the top; a terminal is matched against `Token::terminal()`; a non-terminal is expanded using the table entry for the lookahead, pushing the right-hand side in reverse.
 - After parsing, `validateProgram` iteratively walks the tree to verify there is exactly one main block.
 
-## 9. Not yet implemented
-Symbol table, AST, three-address code and code-generation tables belong to later phases.
+## 9. Semantic analyzer (initial)
+`SemanticAnalyzer` reads a `ParseNode` reconstructed from the saved `.parse` file. It tracks parent-linked scopes and declared names, reports same-scope duplicates and undeclared variable/function uses, and writes the `.symbols` dump. Function parameters and loop initializers enter their appropriate scopes; nested blocks may shadow outer declarations.
