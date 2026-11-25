@@ -6,7 +6,7 @@ Each compiler stage reads one file and writes one file. Default output location 
 |---|---|---|---|
 | Lexer | `<name>.citu` | `build/<name>.tokens` | `citu lex` |
 | Parser | `build/<name>.tokens` + `docs/grammar/citu.grammar.txt` | `build/<name>.parse` (+ optional `build/<name>.trace`) | `citu parse` |
-| Semantic analysis | `build/<name>.parse` | `build/<name>.symbols` | `citu semantic` |
+| Semantic analysis | `build/<name>.parse` | `build/<name>.symbols`, `build/<name>.typed` | `citu semantic` |
 | Lexer + Parser | `<name>.citu` | all of the above | `citu front` |
 | Grammar tool | `docs/grammar/citu.grammar.txt` | report file | `citu grammar` |
 
@@ -131,14 +131,36 @@ LL(1) CONFLICTS: none
 
 The semantic command reads the saved `.parse` tree and writes a tab-separated symbol table:
 ```
-# CITU symbol table v1
+# CITU symbol table v2
 # source: <path of the .citu file>
 # scope<TAB>id<TAB>parent<TAB>kind
 scope<TAB>0<TAB>-<TAB>global
-# symbol<TAB>scope<TAB>name<TAB>type<TAB>line<TAB>col
-symbol<TAB><scope id><TAB><name><TAB><type><TAB><line><TAB><col>
+# symbol<TAB>scope<TAB>name<TAB>type<TAB>line<TAB>col<TAB>id<TAB>kind
+symbol<TAB><scope id><TAB><name><TAB><type><TAB><line><TAB><col><TAB><symbol id><TAB><variable|parameter|function>
+function<TAB><symbol id><TAB><return type><TAB><comma-separated parameter types>
+struct<TAB><symbol id><TAB><tag>
+field<TAB><struct id><TAB><symbol id><TAB><name><TAB><type><TAB><line><TAB><col>
 ```
-Scopes are listed in traversal order. The current first pass records primitive declarations and nested block scopes.
+Scopes are listed in traversal order. The analyzer records primitive and struct-variable declarations, function names and signatures, parameters, and struct fields. It resolves names through enclosing scopes, permits shadowing in nested scopes, and reports duplicate declarations or undeclared names.
 
-## 6. Planned for later phases
+The initial type rules are: `int` and `char` may widen to `float`, `char` may widen to `int`, and other assignments/arguments/returns require matching types. Arithmetic uses numeric operands (`%` requires `int`); `aur`, `ya`, and `nahi` require `bool`; conditions require `bool`; ordering comparisons require numeric operands. Function calls check name, argument count, and argument types. Struct member access and array indexing are validated; array indexes must be `int`, and array sizes must be positive. Constant array bounds are not checked yet.
+
+If any semantic errors are reported to stderr, neither output file is written.
+
+## 6. Semantic output – `.typed`
+
+The annotated parse tree is the first code-generation input. It preserves the `.parse` indentation and grammar nodes, adding inferred types to expression/non-terminal nodes and resolved symbol IDs to bound identifiers:
+```
+# CITU typed AST v1
+# source: <path of the .citu file>
+# Annotated parser tree: [type=...] and [symbol=<id> type=...]
+PROGRAM
+  ...
+  EXPR [type=bool]
+    ...
+    'i' (id) @3:9 [symbol=4 type=int]
+```
+Use `citu semantic <parse_file> --typed-out <file>` to choose the typed-tree path. `-o <file>` continues to choose the symbol-table path; by default both files are written to `build/<name>.symbols` and `build/<name>.typed`.
+
+## 7. Planned for later phases
 Typed AST, three-address code, assembly, object and executable outputs will follow the same one-file-in, one-file-out rule and be documented when implemented.

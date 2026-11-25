@@ -25,7 +25,7 @@ const char* kUsage =
     "Usage:\n"
     "  citu lex     <program.citu>  [-o tokens_file]\n"
     "  citu parse   <tokens_file>   [-o parse_file] [--trace trace_file] [--grammar file]\n"
-    "  citu semantic <parse_file>   [-o symbols_file]\n"
+    "  citu semantic <parse_file>   [-o symbols_file] [--typed-out typed_file]\n"
     "  citu front   <program.citu>  [--out-dir dir] [--trace] [--grammar file]\n"
     "  citu grammar [-o report_file] [--grammar file]\n\n"
     "Defaults: grammar = docs/grammar/citu.grammar.txt\n"
@@ -95,7 +95,7 @@ int runParse(const std::string& tokensPath, const std::string& out,
     return 0;
 }
 
-int runSemantic(const std::string& parsePath, const std::string& out) {
+int runSemantic(const std::string& parsePath, const std::string& out, const std::string& typedOut) {
     std::unique_ptr<ParseNode> tree;
     std::string sourceName, err;
     if (!readParseTree(parsePath, tree, sourceName, err)) {
@@ -103,12 +103,26 @@ int runSemantic(const std::string& parsePath, const std::string& out) {
         return 1;
     }
 
+    std::ostringstream symbols;
+    std::ostringstream typed;
+    DiagnosticList diag(sourceName);
+    if (!SemanticAnalyzer::writeArtifacts(*tree, sourceName, symbols, typed, diag)) {
+        diag.print(std::cerr);
+        std::cerr << "Semantic analysis failed: " << diag.count() << " error(s).\n";
+        return 1;
+    }
+
     makeParentDirs(out);
     std::ofstream file(out);
     if (!file) { std::cerr << "error: cannot write '" << out << "'\n"; return 1; }
-    SemanticAnalyzer::writeSymbols(*tree, sourceName, file);
+    file << symbols.str();
     if (!file) { std::cerr << "error: failed writing '" << out << "'\n"; return 1; }
-    std::cout << "[semantic] OK  symbols -> " << out << "\n";
+    makeParentDirs(typedOut);
+    std::ofstream typedFile(typedOut);
+    if (!typedFile) { std::cerr << "error: cannot write '" << typedOut << "'\n"; return 1; }
+    typedFile << typed.str();
+    if (!typedFile) { std::cerr << "error: failed writing '" << typedOut << "'\n"; return 1; }
+    std::cout << "[semantic] OK  symbols -> " << out << "\n[semantic] typed AST -> " << typedOut << "\n";
     return 0;
 }
 
@@ -132,7 +146,7 @@ int runGrammar(const std::string& out, const std::string& grammarPath) {
 int main(int argc, char* argv[]) {
     if (argc < 2) { std::cout << kUsage; return 2; }
     std::string cmd = argv[1];
-    std::string input, out, outDir = "build", trace, grammarPath = kDefaultGrammar;
+    std::string input, out, typedOut, outDir = "build", trace, grammarPath = kDefaultGrammar;
     bool traceFlag = false;
 
     for (int i = 2; i < argc; ++i) {
@@ -140,6 +154,7 @@ int main(int argc, char* argv[]) {
         if (a == "-o" && i + 1 < argc) out = argv[++i];
         else if (a == "--out-dir" && i + 1 < argc) outDir = argv[++i];
         else if (a == "--grammar" && i + 1 < argc) grammarPath = argv[++i];
+        else if (a == "--typed-out" && i + 1 < argc) typedOut = argv[++i];
         else if (a == "--trace") {
             if (cmd == "parse" && i + 1 < argc) trace = argv[++i];
             else traceFlag = true;
@@ -154,7 +169,9 @@ int main(int argc, char* argv[]) {
 
     if (cmd == "lex")   return runLex(input, out.empty() ? outPath(outDir, stem, ".tokens") : out);
     if (cmd == "parse") return runParse(input, out.empty() ? outPath(outDir, stem, ".parse") : out, trace, grammarPath);
-    if (cmd == "semantic") return runSemantic(input, out.empty() ? outPath(outDir, stem, ".symbols") : out);
+    if (cmd == "semantic") return runSemantic(input,
+        out.empty() ? outPath(outDir, stem, ".symbols") : out,
+        typedOut.empty() ? outPath(outDir, stem, ".typed") : typedOut);
     if (cmd == "front") {
         std::string tokensPath = outPath(outDir, stem, ".tokens");
         if (int rc = runLex(input, tokensPath)) return rc;
