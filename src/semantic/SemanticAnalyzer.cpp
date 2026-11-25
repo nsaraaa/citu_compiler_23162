@@ -420,6 +420,69 @@ private:
         }
     }
 
+    bool blockReturns(const ParseNode& block) const {
+        const ParseNode* statements = child(block, "STMTS");
+        while (statements && !statements->children.empty() && statements->children.front()->symbol != "eps") {
+            const ParseNode* statement = child(*statements, "STMT");
+            if (statement && statementReturns(*statement)) return true;
+            statements = child(*statements, "STMTS");
+        }
+        return false;
+    }
+
+    bool branchReturns(const ParseNode& branch) const {
+        if (startsWith(branch, "agar")) {
+            const auto blocks = children(branch, "BLOCK");
+            const ParseNode* otherwise = child(branch, "ELSE_PART");
+            return !blocks.empty() && otherwise && branchReturns(*blocks.front()) && branchReturns(*otherwise);
+        }
+        if (const ParseNode* block = child(branch, "BLOCK")) return blockReturns(*block);
+        if (const ParseNode* nested = child(branch, "ELSE_BODY")) return branchReturns(*nested);
+        return false;
+    }
+
+    bool statementReturns(const ParseNode& statement) const {
+        if (startsWith(statement, "wapas")) return true;
+        if (startsWith(statement, "agar")) {
+            const auto blocks = children(statement, "BLOCK");
+            const ParseNode* otherwise = child(statement, "ELSE_PART");
+            return !blocks.empty() && otherwise && blockReturns(*blocks.front()) && branchReturns(*otherwise);
+        }
+        if (const ParseNode* nested = child(statement, "BLOCK")) return blockReturns(*nested);
+        return false;
+    }
+
+    std::string validateLvalue(size_t scope, const ParseNode& name, const ParseNode* suffix) {
+        const Symbol* symbol = nullptr;
+        if (!lookup(scope, name.lexeme, symbol)) return ""; // The name pass reports this.
+        if (symbol->kind == "function" || symbol->kind == "type") {
+            typeError(name, "'" + name.lexeme + "' is not a variable");
+            return "";
+        }
+        std::string type = symbol->type;
+        while (suffix && !suffix->children.empty() && suffix->children.front()->symbol != "eps") {
+            if (startsWith(*suffix, "[")) {
+                const ParseNode* index = child(*suffix, "EXPR");
+                if (index && infer(*index, scope) != "int") typeError(*index, "array index must have type int");
+                if (type.size() >= 2 && type.substr(type.size() - 2) == "[]") type.resize(type.size() - 2);
+                else typeError(name, "indexing a non-array value");
+            } else if (startsWith(*suffix, ".")) {
+                const ParseNode* member = child(*suffix, "id");
+                const std::string tag = type.rfind("struct ", 0) == 0 ? type.substr(7) : "";
+                const auto record = fields_.find(tag);
+                if (tag.empty() || record == fields_.end() || !member || !record->second.count(member->lexeme)) {
+                    if (member) typeError(*member, "unknown struct field");
+                    return "";
+                }
+                const FieldInfo& field = record->second.at(member->lexeme);
+                bindings_[member] = field.id;
+                type = field.type;
+            }
+            suffix = child(*suffix, "SUFFIX");
+        }
+        return type;
+    }
+
     void visit(const ParseNode& node, size_t scope, const ParseNode* parent) {
         if (node.symbol == "ITEM") {
             const ParseNode* name = child(node, "id");
@@ -436,9 +499,10 @@ private:
                 if (names.size() > 1) declare(scope, *names.back(), "struct " + names.front()->lexeme);
             }
         } else if (node.symbol == "STMT") {
-            const std::string type = declarationType(node);
+            std::string type = declarationType(node);
             const auto names = children(node, "id");
             if (child(node, "struct") && names.size() > 1) validateStructTag(scope, *names.front());
+            if (const ParseNode* rest = child(node, "DECL_REST"); rest && startsWith(*rest, "[")) type += "[]";
             if (!type.empty() && !names.empty()) declare(scope, *names.back(), type);
         } else if (node.symbol == "PARAM") {
             const std::string type = declarationType(node);
@@ -486,30 +550,16 @@ private:
                 const ParseNode* value = child(*assignment, "EXPR");
                 const auto names = children(node, "id");
                 if (value && !names.empty()) {
-                    const Symbol* target = nullptr;
-                    if (lookup(childScope, names.front()->lexeme, target)) {
+                    const std::string to = validateLvalue(childScope, *names.front(), child(*assignment, "SUFFIX"));
+                    if (!to.empty()) {
                         const std::string from = infer(*value, childScope);
-                        std::string to = target->type;
-                        if (const ParseNode* suffix = child(*assignment, "SUFFIX"); suffix && startsWith(*suffix, "[")) {
-                            if (const ParseNode* index = child(*suffix, "EXPR"); index && infer(*index, childScope) != "int")
-                                typeError(*index, "array index must have type int");
-                            if (to.size() >= 2 && to.substr(to.size() - 2) == "[]") to.resize(to.size() - 2);
-                            else typeError(*names.front(), "indexing a non-array value");
-                        } else if (const ParseNode* suffix = child(*assignment, "SUFFIX"); suffix && startsWith(*suffix, ".")) {
-                            const ParseNode* member = child(*suffix, "id");
-                            const std::string tag = target->type.rfind("struct ", 0) == 0 ? target->type.substr(7) : "";
-                            auto record = fields_.find(tag);
-                            if (tag.empty() || record == fields_.end() || !member || !record->second.count(member->lexeme))
-                                typeError(member ? *member : *names.front(), "unknown struct field");
-                            else {
-                                const FieldInfo& field = record->second.at(member->lexeme);
-                                bindings_[member] = field.id;
-                                to = field.type;
-                            }
-                        }
                         if (!assignable(to, from)) typeError(*value, "cannot assign '" + from + "' to '" + to + "'");
                     }
                 }
+            }
+            if (startsWith(node, "padho")) {
+                const auto names = children(node, "id");
+                if (!names.empty()) (void)validateLvalue(childScope, *names.front(), child(node, "SUFFIX"));
             }
             if (startsWith(node, "wapas")) {
                 const ParseNode* returned = child(node, "RET_VAL");
@@ -541,9 +591,8 @@ private:
             if (const ParseNode* value = child(node, "EXPR")) {
                 const auto names = children(node, "id");
                 if (!names.empty()) {
-                    const Symbol* target = nullptr;
-                    if (lookup(childScope, names.front()->lexeme, target) &&
-                        !assignable(target->type, infer(*value, childScope)))
+                    const std::string to = validateLvalue(childScope, *names.front(), child(node, "SUFFIX"));
+                    if (!to.empty() && !assignable(to, infer(*value, childScope)))
                         typeError(*value, "incompatible value in loop assignment");
                 }
             }
@@ -586,6 +635,10 @@ private:
         if (node.symbol == "ITEM" && child(node, "kaam")) {
             const ParseNode* rt = child(node, "RTYPE");
             currentReturnType_ = rt && !rt->children.empty() ? rt->children.front()->lexeme : "void";
+            const ParseNode* body = child(node, "BLOCK");
+            const ParseNode* name = child(node, "id");
+            if (currentReturnType_ != "void" && body && !blockReturns(*body) && name)
+                typeError(*name, "not all control paths return a value");
         }
         for (const auto& item : node.children)
             visit(*item, childScope, &node);

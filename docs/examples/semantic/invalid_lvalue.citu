@@ -1,0 +1,7 @@
+shuru
+    int value = 1;
+    liye (value[0] = 1; sach; value[0] = value[0] + 1)
+    shuru
+        padho(value[0]);
+    khatam
+khatam

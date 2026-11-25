@@ -1,0 +1,10 @@
+kaam int maybe(bool flag)
+shuru
+    agar (flag)
+    shuru
+        wapas 1;
+    khatam
+khatam
+
+shuru
+khatam

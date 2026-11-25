@@ -1,0 +1,21 @@
+kaam int choose(bool flag)
+shuru
+    agar (flag)
+    shuru
+        wapas 1;
+    khatam
+    warna
+    shuru
+        wapas 0;
+    khatam
+khatam
+
+shuru
+    int values[3];
+    int i = 0;
+    liye (i = 0; i < 3; i = i + 1)
+    shuru
+        values[i] = choose(i == 0);
+        padho(values[i]);
+    khatam
+khatam
