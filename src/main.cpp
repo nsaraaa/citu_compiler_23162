@@ -12,6 +12,7 @@
 #include "lexer/Lexer.h"
 #include "parser/Grammar.h"
 #include "parser/Parser.h"
+#include "codegen/CodeGenerator.h"
 #include "semantic/SemanticAnalyzer.h"
 
 using namespace citu;
