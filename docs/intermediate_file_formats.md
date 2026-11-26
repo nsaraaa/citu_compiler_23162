@@ -162,28 +162,5 @@ PROGRAM
 ```
 Use `citu semantic <parse_file> --typed-out <file>` to choose the typed-tree path. `-o <file>` continues to choose the symbol-table path; by default both files are written to `build/<name>.symbols` and `build/<name>.typed`.
 
-## 7. Code generation output – `.tac`
-
-The code generator reads `.typed` and writes three-address code to `.tac`:
-
-```
-# CITU three-address code v1
-# source: <path of the .citu file>
-# instruction<TAB>index<TAB>opcode<TAB>arg1<TAB>arg2<TAB>result
-instruction<TAB>1<TAB>mul<TAB>3<TAB>4<TAB>$t1
-instruction<TAB>2<TAB>add<TAB>2<TAB>$t1<TAB>$t2
-instruction<TAB>3<TAB>move<TAB>$t2<TAB>-<TAB>x
-```
-
-Use `citu codegen <typed_file> [-o tac_file]`; by default the output is
-`build/<name>.tac`. `mul`, `div`, `mod`, `add`, and `sub` write their result to
-a new temporary. `neg` uses `arg1` and `result`; `move` copies `arg1` to
-`result`. An unused operand is `-`.
-
-The initial code generator handles a single main block containing local `int`
-declarations and simple assignments with integer literals, variables, unary
-minus, and arithmetic operators. It reports unsupported constructs rather
-than silently omitting them.
-
-## 8. Planned for later phases
+## 7. Planned for later phases
 Typed AST, three-address code, assembly, object and executable outputs will follow the same one-file-in, one-file-out rule and be documented when implemented.

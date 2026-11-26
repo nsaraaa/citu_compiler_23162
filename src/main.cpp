@@ -27,7 +27,6 @@ const char* kUsage =
     "  citu lex     <program.citu>  [-o tokens_file]\n"
     "  citu parse   <tokens_file>   [-o parse_file] [--trace trace_file] [--grammar file]\n"
     "  citu semantic <parse_file>   [-o symbols_file] [--typed-out typed_file]\n"
-    "  citu codegen  <typed_file>   [-o tac_file]\n"
     "  citu front   <program.citu>  [--out-dir dir] [--trace] [--grammar file]\n"
     "  citu grammar [-o report_file] [--grammar file]\n\n"
     "Defaults: grammar = docs/grammar/citu.grammar.txt\n"
@@ -128,29 +127,6 @@ int runSemantic(const std::string& parsePath, const std::string& out, const std:
     return 0;
 }
 
-int runCodegen(const std::string& typedPath, const std::string& out) {
-    std::unique_ptr<ParseNode> tree;
-    std::string sourceName, err;
-    if (!readParseTree(typedPath, tree, sourceName, err)) {
-        std::cerr << "error: " << err << "\n";
-        return 1;
-    }
-    std::ostringstream tac;
-    DiagnosticList diagnostics(sourceName);
-    if (!CodeGenerator::writeTAC(*tree, sourceName, tac, diagnostics)) {
-        diagnostics.print(std::cerr);
-        std::cerr << "Code generation failed: " << diagnostics.count() << " error(s).\n";
-        return 1;
-    }
-    makeParentDirs(out);
-    std::ofstream file(out);
-    if (!file) { std::cerr << "error: cannot write '" << out << "'\n"; return 1; }
-    file << tac.str();
-    if (!file) { std::cerr << "error: failed writing '" << out << "'\n"; return 1; }
-    std::cout << "[codegen] OK  three-address code -> " << out << "\n";
-    return 0;
-}
-
 int runGrammar(const std::string& out, const std::string& grammarPath) {
     Grammar g;
     std::string err;
@@ -197,7 +173,6 @@ int main(int argc, char* argv[]) {
     if (cmd == "semantic") return runSemantic(input,
         out.empty() ? outPath(outDir, stem, ".symbols") : out,
         typedOut.empty() ? outPath(outDir, stem, ".typed") : typedOut);
-    if (cmd == "codegen") return runCodegen(input, out.empty() ? outPath(outDir, stem, ".tac") : out);
     if (cmd == "front") {
         std::string tokensPath = outPath(outDir, stem, ".tokens");
         if (int rc = runLex(input, tokensPath)) return rc;
