@@ -54,7 +54,8 @@ bool readParseTree(const std::string& path, std::unique_ptr<ParseNode>& root,
             }
             node->terminal = true;
         } else {
-            node->symbol = text;
+            const size_t annotation = text.find(" [type=");
+            node->symbol = annotation == std::string::npos ? text : text.substr(0, annotation);
         }
 
         ParseNode* current = node.get();

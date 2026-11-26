@@ -9,7 +9,8 @@ SOURCES := \
 	src/lexer/Lexer.cpp \
 	src/parser/Grammar.cpp \
 	src/parser/Parser.cpp \
-	src/semantic/SemanticAnalyzer.cpp
+	src/semantic/SemanticAnalyzer.cpp \
+	src/codegen/CodeGenerator.cpp
 
 .PHONY: all clean test
 

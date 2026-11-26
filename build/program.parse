@@ -1,5 +1,5 @@
 # CITU parse tree
-# source: docs\examples\program.citu
+# source: docs/examples/program.citu
 PROGRAM
   ITEMS
     ITEM
