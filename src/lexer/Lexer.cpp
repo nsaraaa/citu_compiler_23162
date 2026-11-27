@@ -81,11 +81,16 @@ std::vector<Token> Lexer::tokenize() {
         skipTrivia();
         if (eof()) break;
         char ch = peek();
-        if (isIdStart(ch))      scanWord(out);
-        else if (isDigit(ch))   scanNumber(out);
-        else if (ch == '"')     scanString(out);
-        else if (ch == '\'')    scanChar(out);
-        else                    scanSymbol(out);
+        if (isIdStart(ch))      
+            scanWord(out);
+        else if (isDigit(ch))   
+            scanNumber(out);
+        else if (ch == '"')     
+            scanString(out);
+        else if (ch == '\'')    
+            scanChar(out);
+        else                    
+            scanSymbol(out);
     }
     Token e;
     e.type = TokenType::END_OF_FILE;

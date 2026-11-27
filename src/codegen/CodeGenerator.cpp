@@ -149,10 +149,15 @@ private:
         const ParseNode* tail = child(node, "ARITH_TAIL");
         while (tail && !tail->children.empty() && tail->children.front()->symbol != "eps") {
             const std::string op = tail->children.front()->lexeme;
+            const std::string opcode = op == "+" ? "add" : op == "-" ? "sub" : "";
+            if (opcode.empty()) {
+                error(*tail->children.front(), "unsupported additive operator '" + op + "'");
+                return false;
+            }
             const ParseNode* right = child(*tail, "TERM");
             std::string rhs;
             if (!right || !lowerTerm(*right, rhs)) return false;
-            value = emit(op == "+" ? "add" : "sub", value, rhs);
+            value = emit(opcode, value, rhs);
             tail = child(*tail, "ARITH_TAIL");
         }
         return true;
@@ -164,10 +169,15 @@ private:
         const ParseNode* tail = child(node, "TERM_TAIL");
         while (tail && !tail->children.empty() && tail->children.front()->symbol != "eps") {
             const std::string op = tail->children.front()->lexeme;
+            const std::string opcode = op == "*" ? "mul" : op == "/" ? "div" : op == "%" ? "mod" : "";
+            if (opcode.empty()) {
+                error(*tail->children.front(), "unsupported multiplicative operator '" + op + "'");
+                return false;
+            }
             const ParseNode* right = child(*tail, "UNARY");
             std::string rhs;
             if (!right || !lowerUnary(*right, rhs)) return false;
-            value = emit(op == "*" ? "mul" : op == "/" ? "div" : "mod", value, rhs);
+            value = emit(opcode, value, rhs);
             tail = child(*tail, "TERM_TAIL");
         }
         return true;
