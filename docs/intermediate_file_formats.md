@@ -191,11 +191,16 @@ Functions use `func` (name and parameter count), `param_in` (parameter index
 and local name), `param` (an outgoing argument value), `call` (function,
 argument count, result or `-`), `return` (value or `-`), and `endfunc`.
 The supported function subset has `int` or `void` return type and `int`
-parameters. Code generation supports local `int` declarations, simple
+parameters. `alloc_array` records the size and variable; `load_index` and
+`store_index` access array elements. `alloc_struct` names the struct tag and
+variable; `load_field` and `store_field` access a field by its zero-based
+integer slot. Code generation supports local `int` arrays, local structs with
+scalar `int` fields, one-level array indexing and field access, simple
 assignments, integer arithmetic, relational conditions, `agar`, `jabtak`,
-`liye`, and function calls. Logical `aur`/`ya`, arrays, structs, and global
-variables are not lowered yet. Unsupported constructs produce an error rather
-than being silently omitted.
+`liye`, and function calls. Struct fields with other types, arrays inside
+structs, nested aggregate access, logical `aur`/`ya`, and global variables are
+not lowered yet. Unsupported constructs produce an error rather than being
+silently omitted.
 
 ## 8. Planned for later phases
 Optimization, assembly, object and executable outputs will follow the same one-file-in, one-file-out rule and be documented when implemented.

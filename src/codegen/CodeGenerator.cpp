@@ -1,7 +1,6 @@
 #include "codegen/CodeGenerator.h"
 
 #include <ostream>
-#include <set>
 #include <unordered_map>
 #include <vector>
 
@@ -12,6 +11,13 @@ const ParseNode* child(const ParseNode& node, const std::string& symbol) {
     for (const auto& item : node.children)
         if (item->symbol == symbol) return item.get();
     return nullptr;
+}
+
+std::vector<const ParseNode*> children(const ParseNode& node, const std::string& symbol) {
+    std::vector<const ParseNode*> result;
+    for (const auto& item : node.children)
+        if (item->symbol == symbol) result.push_back(item.get());
+    return result;
 }
 
 bool startsWith(const ParseNode& node, const std::string& text) {
@@ -44,8 +50,10 @@ public:
                     return false;
                 }
                 functions_[name->lexeme] = describeFunction(*item);
+            } else if (child(*item, "struct")) {
+                if (!prepareStruct(*item)) return false;
             } else {
-                error(*item, "global variables and struct definitions are not supported by this code generation slice");
+                error(*item, "global variables are not supported by this code generation slice");
                 return false;
             }
         }
@@ -77,11 +85,15 @@ public:
 private:
     struct Instruction { std::string op, a, b, result; };
     struct FunctionInfo { std::string returnType; std::vector<std::string> parameterTypes; };
+    struct VariableInfo { std::string type; bool array = false; };
+    struct StructInfo { std::unordered_map<std::string, size_t> fields; };
+    struct Location { std::string kind, base, index, field; };
     std::string source_;
     DiagnosticList& diagnostics_;
-    std::set<std::string> variables_;
+    std::unordered_map<std::string, VariableInfo> variables_;
     std::vector<Instruction> code_;
     std::unordered_map<std::string, FunctionInfo> functions_;
+    std::unordered_map<std::string, StructInfo> structs_;
     std::vector<std::pair<std::string, std::string>> loopTargets_;
     size_t nextTemp_ = 1;
     size_t nextLabel_ = 1;
@@ -97,6 +109,40 @@ private:
         if (!list) return;
         if (const ParseNode* item = child(*list, "ITEM")) result.push_back(item);
         collectItems(child(*list, "ITEMS"), result);
+    }
+
+    static void collectFields(const ParseNode* list, std::vector<const ParseNode*>& result) {
+        if (!list) return;
+        if (const ParseNode* field = child(*list, "FIELD")) result.push_back(field);
+        collectFields(child(*list, "FIELDS"), result);
+    }
+
+    bool prepareStruct(const ParseNode& item) {
+        const ParseNode* tag = child(item, "id");
+        const ParseNode* definition = child(item, "STRUCT_ITEM");
+        if (!tag || !definition || structs_.count(tag->lexeme)) {
+            error(item, "missing or duplicate struct definition");
+            return false;
+        }
+        std::vector<const ParseNode*> fields;
+        collectFields(child(*definition, "FIELDS"), fields);
+        StructInfo info;
+        for (size_t i = 0; i < fields.size(); ++i) {
+            const ParseNode* type = child(*fields[i], "PTYPE");
+            const ParseNode* name = child(*fields[i], "id");
+            const ParseNode* rest = child(*fields[i], "FIELD_REST");
+            if (!type || type->children.empty() || type->children.front()->lexeme != "int" ||
+                !name || (rest && startsWith(*rest, "["))) {
+                error(*fields[i], "struct fields must be scalar int members in this code generation slice");
+                return false;
+            }
+            if (!info.fields.emplace(name->lexeme, i).second) {
+                error(*name, "duplicate struct field");
+                return false;
+            }
+        }
+        structs_.emplace(tag->lexeme, std::move(info));
+        return true;
     }
 
     static void collectParameters(const ParseNode& list, std::vector<const ParseNode*>& result) {
@@ -143,7 +189,7 @@ private:
                 error(*parameters[i], "function parameters must have type int in this code generation slice");
                 return false;
             }
-            if (!variables_.insert(parameterName->lexeme).second) {
+            if (!variables_.emplace(parameterName->lexeme, VariableInfo{"int", false}).second) {
                 error(*parameterName, "duplicate parameter name");
                 return false;
             }
@@ -196,6 +242,25 @@ private:
             return true;
         }
         if (const ParseNode* block = child(statement, "BLOCK")) return lowerBlock(*block);
+        if (child(statement, "struct")) {
+            const auto names = children(statement, "id");
+            if (names.size() < 2 || !structs_.count(names.front()->lexeme)) {
+                error(statement, "unknown or malformed struct variable declaration");
+                return false;
+            }
+            const std::string& tag = names.front()->lexeme;
+            const ParseNode* rest = child(statement, "DECL_REST");
+            if (rest && !isEmpty(rest)) {
+                error(*rest, "struct variable initializers are not supported by this code generation slice");
+                return false;
+            }
+            if (!variables_.emplace(names.back()->lexeme, VariableInfo{tag, false}).second) {
+                error(*names.back(), "code generation subset does not support shadowed variable names");
+                return false;
+            }
+            emit("alloc_struct", tag, "-", names.back()->lexeme);
+            return true;
+        }
         if (const ParseNode* type = child(statement, "PTYPE")) {
             const std::string declared = type->children.empty() ? "" : type->children.front()->lexeme;
             const ParseNode* name = child(statement, "id");
@@ -203,15 +268,22 @@ private:
                 error(statement, "initial code generation supports only int local variables");
                 return false;
             }
-            if (!variables_.insert(name->lexeme).second) {
+            if (variables_.count(name->lexeme)) {
                 error(*name, "code generation subset does not support shadowed variable names");
                 return false;
             }
             const ParseNode* rest = child(statement, "DECL_REST");
-            if (!rest || startsWith(*rest, "[")) {
-                if (rest && startsWith(*rest, "[")) error(*rest, "array declarations are not supported by this code generation slice");
-                return !failed_;
+            if (rest && startsWith(*rest, "[")) {
+                const ParseNode* size = child(*rest, "intlit");
+                if (!size || size->lexeme.empty() || size->lexeme.find_first_not_of('0') == std::string::npos) {
+                    error(*rest, "array size must be positive");
+                    return false;
+                }
+                variables_.emplace(name->lexeme, VariableInfo{"int", true});
+                emit("alloc_array", size->lexeme, "-", name->lexeme);
+                return true;
             }
+            variables_.emplace(name->lexeme, VariableInfo{"int", false});
             const ParseNode* value = child(*rest, "EXPR");
             if (!value) return true;
             std::string source;
@@ -230,15 +302,6 @@ private:
             std::string ignored;
             return lowerCall(*name, child(*idStatement, "ARGS"), false, ignored);
         }
-        if (!variables_.count(name->lexeme)) {
-            error(*name, "assignment target is not a supported local int variable");
-            return false;
-        }
-        const ParseNode* suffix = child(*idStatement, "SUFFIX");
-        if (suffix && !suffix->children.empty() && suffix->children.front()->symbol != "eps") {
-            error(*suffix, "array and struct assignments are not supported by this code generation slice");
-            return false;
-        }
         const ParseNode* value = child(*idStatement, "EXPR");
         if (!value) {
             error(*idStatement, "unsupported identifier statement");
@@ -248,18 +311,59 @@ private:
     }
 
     bool lowerAssignment(const ParseNode& name, const ParseNode* suffix, const ParseNode& expression) {
-        if (!variables_.count(name.lexeme)) {
-            error(name, "assignment target is not a supported local int variable");
-            return false;
-        }
-        if (suffix && !isEmpty(suffix)) {
-            error(*suffix, "array and struct assignments are not supported by this code generation slice");
-            return false;
-        }
+        Location location;
+        if (!resolveLocation(name, suffix, location)) return false;
         std::string source;
         if (!lowerExpression(expression, source)) return false;
-        emit("move", source, "-", name.lexeme);
+        if (location.kind == "scalar") emit("move", source, "-", name.lexeme);
+        else if (location.kind == "array") emit("store_index", source, location.base, location.index);
+        else emit("store_field", source, location.base, location.field);
         return true;
+    }
+
+    bool resolveLocation(const ParseNode& name, const ParseNode* suffix, Location& location) {
+        auto variable = variables_.find(name.lexeme);
+        if (variable == variables_.end()) {
+            error(name, "identifier is not a supported local variable");
+            return false;
+        }
+        location.base = name.lexeme;
+        if (!suffix || isEmpty(suffix)) {
+            if (variable->second.array || structs_.count(variable->second.type)) {
+                error(name, "aggregate value needs an array index or struct field");
+                return false;
+            }
+            location.kind = "scalar";
+            return true;
+        }
+        if (startsWith(*suffix, "[")) {
+            if (!variable->second.array || !isEmpty(child(*suffix, "SUFFIX"))) {
+                error(*suffix, "only one index into a local int array is supported");
+                return false;
+            }
+            const ParseNode* index = child(*suffix, "EXPR");
+            if (!index || !lowerExpression(*index, location.index)) return false;
+            location.kind = "array";
+            return true;
+        }
+        if (startsWith(*suffix, ".")) {
+            const auto structure = structs_.find(variable->second.type);
+            const ParseNode* field = child(*suffix, "id");
+            if (structure == structs_.end() || !field || !isEmpty(child(*suffix, "SUFFIX"))) {
+                error(*suffix, "only one int field access on a local struct is supported");
+                return false;
+            }
+            const auto member = structure->second.fields.find(field->lexeme);
+            if (member == structure->second.fields.end()) {
+                error(*field, "unknown struct field '" + field->lexeme + "'");
+                return false;
+            }
+            location.kind = "field";
+            location.field = std::to_string(member->second);
+            return true;
+        }
+        error(*suffix, "unsupported aggregate access");
+        return false;
     }
 
     bool lowerForInit(const ParseNode& init) {
@@ -275,7 +379,7 @@ private:
                 error(*type, "for-loop variables must have type int in this code generation slice");
                 return false;
             }
-            if (!variables_.insert(name->lexeme).second) {
+            if (!variables_.emplace(name->lexeme, VariableInfo{"int", false}).second) {
                 error(*name, "code generation subset does not support shadowed variable names");
                 return false;
             }
@@ -526,16 +630,12 @@ private:
             const ParseNode* idExpr = child(node, "ID_EXPR");
             if (idExpr && startsWith(*idExpr, "("))
                 return lowerCall(*name, child(*idExpr, "ARGS"), true, value);
-            if (!variables_.count(name->lexeme)) {
-                error(*name, "identifier is not a supported local int variable");
-                return false;
-            }
             const ParseNode* suffix = idExpr ? child(*idExpr, "SUFFIX") : nullptr;
-            if (!suffix || (!suffix->children.empty() && suffix->children.front()->symbol != "eps")) {
-                error(*name, "calls, arrays, and struct fields are not supported in this code generation slice");
-                return false;
-            }
-            value = name->lexeme;
+            Location location;
+            if (!resolveLocation(*name, suffix, location)) return false;
+            if (location.kind == "scalar") value = name->lexeme;
+            else if (location.kind == "array") value = emit("load_index", location.base, location.index);
+            else value = emit("load_field", location.base, location.field);
             return true;
         }
         if (const ParseNode* nested = child(node, "EXPR")) return lowerExpression(*nested, value);
