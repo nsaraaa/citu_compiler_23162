@@ -1,6 +1,9 @@
 #include "codegen/CodeGenerator.h"
 
 #include <ostream>
+#include <sstream>
+#include <algorithm>
+#include <cstdlib>
 #include <unordered_map>
 #include <vector>
 
@@ -74,12 +77,7 @@ public:
         emit("return", "0", "-", "-");
         emit("endfunc", "-", "-", "-");
 
-        out << "# CITU three-address code v1\n# source: " << source_
-            << "\n# instruction\tindex\topcode\targ1\targ2\tresult\n";
-        for (size_t i = 0; i < code_.size(); ++i)
-            out << "instruction\t" << i + 1 << '\t' << code_[i].op << '\t'
-                << code_[i].a << '\t' << code_[i].b << '\t' << code_[i].result << '\n';
-        return static_cast<bool>(out);
+        return emitAssembly(out);
     }
 
 private:
@@ -98,6 +96,103 @@ private:
     size_t nextTemp_ = 1;
     size_t nextLabel_ = 1;
     bool failed_ = false;
+
+    static bool isInteger(const std::string& s) {
+        if (s.empty()) return false;
+        char* end = nullptr;
+        std::strtoll(s.c_str(), &end, 10);
+        return end && *end == '\0';
+    }
+    static std::string asmLabel(const std::string& s) { return "L_" + s.substr(1); }
+    static void load(std::ostream& out, const std::string& s, const std::string& reg,
+                     const std::unordered_map<std::string,int>& slots) {
+        if (isInteger(s)) {
+            unsigned n = static_cast<unsigned>(std::strtoll(s.c_str(), nullptr, 10));
+            out << "    movz " << reg << ", #" << (n & 65535) << '\n';
+            if (n >> 16) out << "    movk " << reg << ", #" << (n >> 16) << ", lsl #16\n";
+        } else if (slots.count(s)) out << "    ldr " << reg << ", [x29, #-" << slots.at(s) << "]\n";
+    }
+    static void store(std::ostream& out, const std::string& s, const std::string& reg,
+                      const std::unordered_map<std::string,int>& slots) {
+        if (slots.count(s)) out << "    str " << reg << ", [x29, #-" << slots.at(s) << "]\n";
+    }
+    bool emitAssembly(std::ostream& out) {
+        out << "// CITU compiler output: AArch64 assembly\n// source: " << source_
+            << "\n.section __TEXT,__text,regular,pure_instructions\n";
+        size_t begin = 0;
+        while (begin < code_.size()) {
+            if (code_[begin].op != "func") { ++begin; continue; }
+            size_t end = begin + 1;
+            while (end < code_.size() && code_[end].op != "endfunc") ++end;
+            if (end == code_.size()) return false;
+            const std::string name = code_[begin].a;
+            std::unordered_map<std::string,int> slots;
+            int frame = 0;
+            auto reserve = [&](const std::string& n, int bytes = 4) {
+                if (n.empty() || n == "-" || slots.count(n)) return;
+                frame += std::max(4, (bytes + 3) & ~3);
+                slots[n] = frame;
+            };
+            for (size_t i = begin + 1; i < end; ++i) {
+                const Instruction& x = code_[i];
+                if (x.op == "alloc_array" || x.op == "alloc_struct") {
+                    int count = std::max(1, std::atoi(x.op == "alloc_array" ? x.a.c_str() : x.b.c_str()));
+                    reserve(x.result, count * 4);
+                }
+            }
+            auto var = [&](const std::string& n) { if (!n.empty() && n != "-" && !isInteger(n) && n.rfind("$L", 0) != 0 && n != name && !functions_.count(n)) reserve(n); };
+            for (size_t i = begin + 1; i < end; ++i) {
+                const Instruction& x = code_[i];
+                if (x.op == "param_in") var(x.result);
+                else if (x.op == "move") { var(x.a); var(x.result); }
+                else if (x.op == "add" || x.op == "sub" || x.op == "mul" || x.op == "div" || x.op == "mod") { var(x.a); var(x.b); var(x.result); }
+                else if (x.op == "neg") { var(x.a); var(x.result); }
+                else if (x.op.rfind("if_",0)==0) { var(x.a); var(x.b); }
+                else if (x.op == "load_index") { var(x.a); var(x.b); var(x.result); }
+                else if (x.op == "store_index") { var(x.a); var(x.b); var(x.result); }
+                else if (x.op == "load_field") { var(x.a); var(x.result); }
+                else if (x.op == "store_field") { var(x.a); var(x.b); }
+                else if (x.op == "param" || x.op == "return") var(x.a);
+                else if (x.op == "call") var(x.result);
+            }
+            frame = (frame + 15) & ~15;
+            const std::string ep = "L_return_" + name;
+            out << "\n.globl _" << name << "\n.p2align 2\n_" << name << ":\n    stp x29, x30, [sp, #-16]!\n    mov x29, sp\n";
+            if (frame) out << "    sub sp, sp, #" << frame << '\n';
+            int arg = 0;
+            for (size_t i = begin + 1; i < end; ++i) {
+                const Instruction& x = code_[i];
+                if (x.op == "param_in") store(out,x.result,"w"+std::to_string(arg++),slots);
+                else if (x.op == "move") { load(out,x.a,"w9",slots); store(out,x.result,"w9",slots); }
+                else if (x.op == "add" || x.op == "sub" || x.op == "mul" || x.op == "div" || x.op == "mod") {
+                    load(out,x.a,"w9",slots); load(out,x.b,"w10",slots);
+                    if (x.op == "div") out << "    sdiv w11, w9, w10\n";
+                    else if (x.op == "mod") out << "    sdiv w11, w9, w10\n    msub w11, w11, w10, w9\n";
+                    else out << "    " << (x.op=="add"?"add":x.op=="sub"?"sub":"mul") << " w11, w9, w10\n";
+                    store(out,x.result,"w11",slots);
+                } else if (x.op == "neg") { load(out,x.a,"w9",slots); out << "    neg w11, w9\n"; store(out,x.result,"w11",slots); }
+                else if (x.op == "label") out << asmLabel(x.result) << ":\n";
+                else if (x.op == "goto") out << "    b " << asmLabel(x.result) << '\n';
+                else if (x.op.rfind("if_",0)==0) {
+                    load(out,x.a,"w9",slots); load(out,x.b,"w10",slots); out << "    cmp w9, w10\n    b." << x.op.substr(3) << ' ' << asmLabel(x.result) << '\n';
+                } else if (x.op == "load_field") {
+                    out << "    ldr w10, [x29, #-" << slots[x.a]-std::atoi(x.b.c_str())*4 << "]\n"; store(out,x.result,"w10",slots);
+                } else if (x.op == "store_field") {
+                    load(out,x.a,"w9",slots); out << "    str w9, [x29, #-" << slots[x.b]-std::atoi(x.result.c_str())*4 << "]\n";
+                } else if (x.op == "load_index" || x.op == "store_index") {
+                    std::string base=x.op=="load_index"?x.a:x.b, idx=x.op=="load_index"?x.b:x.result;
+                    load(out,idx,"w10",slots); out << "    sub x11, x29, #" << slots[base] << "\n    add x11, x11, w10, sxtw #2\n";
+                    if (x.op=="load_index") { out << "    ldr w9, [x11]\n"; store(out,x.result,"w9",slots); }
+                    else { load(out,x.a,"w9",slots); out << "    str w9, [x11]\n"; }
+                } else if (x.op == "param") load(out,x.a,"w"+std::to_string(arg++),slots);
+                else if (x.op == "call") { out << "    bl _" << x.a << '\n'; if(x.result!="-") store(out,x.result,"w0",slots); arg=0; }
+                else if (x.op == "return") { if(x.a!="-") load(out,x.a,"w0",slots); else out << "    mov w0, #0\n"; out << "    b " << ep << '\n'; }
+            }
+            out << ep << ":\n    mov sp, x29\n    ldp x29, x30, [sp], #16\n    ret\n";
+            begin=end+1;
+        }
+        return static_cast<bool>(out);
+    }
 
     void error(const ParseNode& node, const std::string& message) {
         if (failed_) return;
@@ -179,6 +274,10 @@ private:
         }
         std::vector<const ParseNode*> parameters;
         if (const ParseNode* list = child(function, "PARAMS")) collectParameters(*list, parameters);
+        if (parameters.size() > 8) {
+            error(function, "AArch64 code generation supports at most eight integer parameters");
+            return false;
+        }
         variables_.clear();
         loopTargets_.clear();
         emit("func", name->lexeme, std::to_string(parameters.size()), "-");
@@ -250,7 +349,7 @@ private:
             }
             const std::string& tag = names.front()->lexeme;
             const ParseNode* rest = child(statement, "DECL_REST");
-            if (rest && !isEmpty(rest)) {
+            if (rest && !startsWith(*rest, ";")) {
                 error(*rest, "struct variable initializers are not supported by this code generation slice");
                 return false;
             }
@@ -258,7 +357,7 @@ private:
                 error(*names.back(), "code generation subset does not support shadowed variable names");
                 return false;
             }
-            emit("alloc_struct", tag, "-", names.back()->lexeme);
+            emit("alloc_struct", tag, std::to_string(structs_[tag].fields.size()), names.back()->lexeme);
             return true;
         }
         if (const ParseNode* type = child(statement, "PTYPE")) {
@@ -601,6 +700,10 @@ private:
         }
         std::vector<const ParseNode*> expressions;
         if (arguments) collectArguments(*arguments, expressions);
+        if (expressions.size() > 8) {
+            error(name, "AArch64 code generation supports at most eight integer arguments");
+            return false;
+        }
         if (expressions.size() != function->second.parameterTypes.size()) {
             error(name, "function '" + name.lexeme + "' called with the wrong number of arguments");
             return false;
@@ -646,8 +749,8 @@ private:
 
 } // namespace
 
-bool CodeGenerator::writeTAC(const ParseNode& root, const std::string& sourceName,
-                             std::ostream& out, DiagnosticList& diagnostics) {
+bool CodeGenerator::writeAssembly(const ParseNode& root, const std::string& sourceName,
+                                  std::ostream& out, DiagnosticList& diagnostics) {
     Generator generator(sourceName, diagnostics);
     return generator.run(root, out);
 }

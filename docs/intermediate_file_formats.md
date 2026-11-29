@@ -162,45 +162,24 @@ PROGRAM
 ```
 Use `citu semantic <parse_file> --typed-out <file>` to choose the typed-tree path. `-o <file>` continues to choose the symbol-table path; by default both files are written to `build/<name>.symbols` and `build/<name>.typed`.
 
-## 7. Code generation output – `.tac`
+## 7. Code generation output – `.s`
 
-The code generator reads `.typed` and writes three-address code to `.tac`:
+The code generator reads the semantic stage's `.typed` tree and writes
+macOS ARM64 (AArch64) assembly to a plain-text `.s` file. The file contains
+GNU/Clang assembler directives, labels, and one assembly instruction per line;
+it starts with a source comment and `__TEXT,__text` section directive. For
+example, a function begins with a global `_name` symbol and an AArch64 stack
+frame prologue. The compiler's instruction records are internal only and are
+not written to an intermediate TAC file.
 
-```
-# CITU three-address code v1
-# source: <path of the .citu file>
-# instruction<TAB>index<TAB>opcode<TAB>arg1<TAB>arg2<TAB>result
-instruction<TAB>1<TAB>if_ge<TAB>x<TAB>5<TAB>$L1
-instruction<TAB>2<TAB>add<TAB>x<TAB>1<TAB>$t1
-instruction<TAB>3<TAB>move<TAB>$t1<TAB>-<TAB>x
-instruction<TAB>4<TAB>goto<TAB>-<TAB>-<TAB>$L2
-instruction<TAB>5<TAB>label<TAB>-<TAB>-<TAB>$L1
-instruction<TAB>6<TAB>move<TAB>0<TAB>-<TAB>x
-instruction<TAB>7<TAB>label<TAB>-<TAB>-<TAB>$L2
-```
-
-Use `citu codegen <typed_file> [-o tac_file]`; by default the output is
-`build/<name>.tac`. Conditional opcodes `if_eq`, `if_ne`, `if_lt`, `if_le`,
-`if_gt`, and `if_ge` jump to the target in `result` when the condition is true.
-`goto` jumps unconditionally and `label` marks a target. `agar` supports one
-relational comparison and an optional `warna` block, including `warna agar`
-chains. `jabtak` and `liye` lower to labels and jumps; `nikalo` jumps to the
-loop exit and `jari` jumps to the next loop test or update.
-
-Functions use `func` (name and parameter count), `param_in` (parameter index
-and local name), `param` (an outgoing argument value), `call` (function,
-argument count, result or `-`), `return` (value or `-`), and `endfunc`.
-The supported function subset has `int` or `void` return type and `int`
-parameters. `alloc_array` records the size and variable; `load_index` and
-`store_index` access array elements. `alloc_struct` names the struct tag and
-variable; `load_field` and `store_field` access a field by its zero-based
-integer slot. Code generation supports local `int` arrays, local structs with
-scalar `int` fields, one-level array indexing and field access, simple
-assignments, integer arithmetic, relational conditions, `agar`, `jabtak`,
-`liye`, and function calls. Struct fields with other types, arrays inside
-structs, nested aggregate access, logical `aur`/`ya`, and global variables are
-not lowered yet. Unsupported constructs produce an error rather than being
-silently omitted.
+Use `citu codegen <typed_file> [-o assembly_file]`; by default the output is
+`build/<name>.s`. This code generation slice supports local integer scalars,
+integer arrays, structs with scalar integer fields, one-level array indexing
+and field access, integer arithmetic, relational conditions, `agar`,
+`jabtak`, `liye`, and calls to functions with integer parameters and `int` or
+`void` return types. Generated assembly uses the platform AArch64 calling
+convention for up to eight integer arguments. Unsupported constructs produce
+a code generation error rather than being silently omitted.
 
 ## 8. Planned for later phases
-Optimization, assembly, object and executable outputs will follow the same one-file-in, one-file-out rule and be documented when implemented.
+Optimization, object and executable outputs will follow the same one-file-in, one-file-out rule and be documented when implemented.

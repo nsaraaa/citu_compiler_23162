@@ -62,6 +62,14 @@ std::string declarationType(const ParseNode& node) {
     return "";
 }
 
+std::string functionReturnType(const ParseNode& node) {
+    const ParseNode* result = child(node, "RTYPE");
+    if (!result) return "";
+    if (const ParseNode* type = child(*result, "PTYPE"); type && !type->children.empty())
+        return type->children.front()->lexeme;
+    return child(*result, "void") ? "void" : "";
+}
+
 bool startsWith(const ParseNode& node, const std::string& lexeme) {
     return !node.children.empty() && node.children.front()->lexeme == lexeme;
 }
@@ -301,9 +309,7 @@ private:
             const ParseNode* name = child(*item, "id");
             if (!name) continue;
             if (child(*item, "kaam")) {
-                const ParseNode* rt = child(*item, "RTYPE");
-                const std::string result = rt && !rt->children.empty()
-                    ? rt->children.front()->lexeme : "void";
+                const std::string result = functionReturnType(*item);
                 std::string params;
                 if (const ParseNode* list = child(*item, "PARAMS")) {
                     std::vector<const ParseNode*> declarations;
@@ -633,8 +639,7 @@ private:
 
         const std::string previousReturn = currentReturnType_;
         if (node.symbol == "ITEM" && child(node, "kaam")) {
-            const ParseNode* rt = child(node, "RTYPE");
-            currentReturnType_ = rt && !rt->children.empty() ? rt->children.front()->lexeme : "void";
+            currentReturnType_ = functionReturnType(node);
             const ParseNode* body = child(node, "BLOCK");
             const ParseNode* name = child(node, "id");
             if (currentReturnType_ != "void" && body && !blockReturns(*body) && name)

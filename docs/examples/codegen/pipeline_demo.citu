@@ -1,0 +1,28 @@
+struct Box
+shuru
+    int value;
+khatam
+
+kaam int increment(int number)
+shuru
+    wapas number + 1;
+khatam
+
+shuru
+    struct Box box;
+    int values[3];
+    int i = 0;
+
+    box.value = 4;
+    values[0] = increment(box.value);
+
+    liye (i = 0; i < 3; i = i + 1)
+    shuru
+        values[i] = values[i] + i;
+    khatam
+
+    jabtak (i < 4)
+    shuru
+        i = i + 1;
+    khatam
+khatam

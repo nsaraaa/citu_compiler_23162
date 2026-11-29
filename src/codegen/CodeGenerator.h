@@ -10,8 +10,8 @@ namespace citu {
 
 class CodeGenerator {
 public:
-    static bool writeTAC(const ParseNode& root, const std::string& sourceName,
-                         std::ostream& out, DiagnosticList& diagnostics);
+    static bool writeAssembly(const ParseNode& root, const std::string& sourceName,
+                              std::ostream& out, DiagnosticList& diagnostics);
 };
 
 } // namespace citu
