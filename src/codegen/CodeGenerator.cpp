@@ -53,6 +53,7 @@ private:
     std::set<std::string> variables_;
     std::vector<Instruction> code_;
     size_t nextTemp_ = 1;
+    size_t nextLabel_ = 1;
     bool failed_ = false;
 
     void error(const ParseNode& node, const std::string& message) {
@@ -76,6 +77,8 @@ private:
     }
 
     bool lowerStatement(const ParseNode& statement) {
+        if (startsWith(statement, "agar")) return lowerIf(statement);
+        if (const ParseNode* block = child(statement, "BLOCK")) return lowerBlock(*block);
         if (const ParseNode* type = child(statement, "PTYPE")) {
             const std::string declared = type->children.empty() ? "" : type->children.front()->lexeme;
             const ParseNode* name = child(statement, "id");
@@ -131,16 +134,93 @@ private:
         const ParseNode* andExpr = orExpr ? child(*orExpr, "AND_EXPR") : nullptr;
         const ParseNode* notExpr = andExpr ? child(*andExpr, "NOT_EXPR") : nullptr;
         const ParseNode* rel = notExpr ? child(*notExpr, "REL_EXPR") : nullptr;
-        const ParseNode* tail = rel ? child(*rel, "REL_TAIL") : nullptr;
-        if (!rel || (tail && !tail->children.empty() && tail->children.front()->symbol != "eps") ||
-            (orExpr && !child(*orExpr, "OR_TAIL")->children.empty() && child(*orExpr, "OR_TAIL")->children.front()->symbol != "eps") ||
-            (andExpr && !child(*andExpr, "AND_TAIL")->children.empty() && child(*andExpr, "AND_TAIL")->children.front()->symbol != "eps") ||
-            startsWith(*notExpr, "nahi")) {
+        if (!orExpr || !andExpr || !notExpr || !rel ||
+            !isEmpty(child(*orExpr, "OR_TAIL")) || !isEmpty(child(*andExpr, "AND_TAIL")) ||
+            !isEmpty(child(*rel, "REL_TAIL")) || startsWith(*notExpr, "nahi")) {
             error(expression, "code generation supports arithmetic expressions only");
             return false;
         }
         const ParseNode* arithmetic = child(*rel, "ARITH");
         return arithmetic && lowerArithmetic(*arithmetic, value);
+    }
+
+    static bool isEmpty(const ParseNode* node) {
+        return node && !node->children.empty() && node->children.front()->symbol == "eps";
+    }
+
+    std::string newLabel() { return "$L" + std::to_string(nextLabel_++); }
+
+    bool lowerCondition(const ParseNode& expression, const std::string& falseLabel) {
+        const ParseNode* orExpr = child(expression, "OR_EXPR");
+        const ParseNode* andExpr = orExpr ? child(*orExpr, "AND_EXPR") : nullptr;
+        const ParseNode* notExpr = andExpr ? child(*andExpr, "NOT_EXPR") : nullptr;
+        const ParseNode* rel = notExpr ? child(*notExpr, "REL_EXPR") : nullptr;
+        const ParseNode* tail = rel ? child(*rel, "REL_TAIL") : nullptr;
+        const ParseNode* opNode = tail ? child(*tail, "REL_OP") : nullptr;
+        const ParseNode* right = tail ? child(*tail, "ARITH") : nullptr;
+        if (!orExpr || !andExpr || !notExpr || !rel || !tail || isEmpty(tail) ||
+            !isEmpty(child(*orExpr, "OR_TAIL")) || !isEmpty(child(*andExpr, "AND_TAIL")) ||
+            startsWith(*notExpr, "nahi") || !opNode || opNode->children.empty() || !right) {
+            error(expression, "agar code generation currently requires one relational comparison");
+            return false;
+        }
+
+        std::string leftValue, rightValue;
+        const ParseNode* left = child(*rel, "ARITH");
+        if (!left || !lowerArithmetic(*left, leftValue) || !lowerArithmetic(*right, rightValue)) return false;
+        const std::string op = opNode->children.front()->lexeme;
+        std::string branch;
+        if (op == "==") branch = "if_ne";
+        else if (op == "!=") branch = "if_eq";
+        else if (op == "<") branch = "if_ge";
+        else if (op == "<=") branch = "if_gt";
+        else if (op == ">") branch = "if_le";
+        else if (op == ">=") branch = "if_lt";
+        else {
+            error(*opNode->children.front(), "unsupported comparison operator '" + op + "'");
+            return false;
+        }
+        emit(branch, leftValue, rightValue, falseLabel);
+        return true;
+    }
+
+    bool lowerBlock(const ParseNode& block) {
+        const ParseNode* statements = child(block, "STMTS");
+        while (statements && !statements->children.empty() && statements->children.front()->symbol != "eps") {
+            const ParseNode* statement = child(*statements, "STMT");
+            if (statement && !lowerStatement(*statement)) return false;
+            statements = child(*statements, "STMTS");
+        }
+        return true;
+    }
+
+    bool lowerElseBody(const ParseNode& body) {
+        if (startsWith(body, "agar")) return lowerIf(body);
+        if (const ParseNode* block = child(body, "BLOCK")) return lowerBlock(*block);
+        error(body, "unsupported else branch");
+        return false;
+    }
+
+    bool lowerIf(const ParseNode& statement) {
+        const ParseNode* condition = child(statement, "EXPR");
+        const ParseNode* body = child(statement, "BLOCK");
+        const ParseNode* alternative = child(statement, "ELSE_PART");
+        if (!condition || !body || !alternative) {
+            error(statement, "malformed agar statement in typed input");
+            return false;
+        }
+        const bool hasElse = !isEmpty(alternative);
+        const std::string falseLabel = newLabel();
+        const std::string endLabel = hasElse ? newLabel() : falseLabel;
+        if (!lowerCondition(*condition, falseLabel) || !lowerBlock(*body)) return false;
+        if (hasElse) emit("goto", "-", "-", endLabel);
+        emit("label", "-", "-", falseLabel);
+        if (hasElse) {
+            const ParseNode* elseBody = child(*alternative, "ELSE_BODY");
+            if (!elseBody || !lowerElseBody(*elseBody)) return false;
+            emit("label", "-", "-", endLabel);
+        }
+        return true;
     }
 
     bool lowerArithmetic(const ParseNode& node, std::string& value) {
@@ -149,10 +229,15 @@ private:
         const ParseNode* tail = child(node, "ARITH_TAIL");
         while (tail && !tail->children.empty() && tail->children.front()->symbol != "eps") {
             const std::string op = tail->children.front()->lexeme;
+            const std::string opcode = op == "+" ? "add" : op == "-" ? "sub" : "";
+            if (opcode.empty()) {
+                error(*tail->children.front(), "unsupported additive operator '" + op + "'");
+                return false;
+            }
             const ParseNode* right = child(*tail, "TERM");
             std::string rhs;
             if (!right || !lowerTerm(*right, rhs)) return false;
-            value = emit(op == "+" ? "add" : "sub", value, rhs);
+            value = emit(opcode, value, rhs);
             tail = child(*tail, "ARITH_TAIL");
         }
         return true;
@@ -164,10 +249,15 @@ private:
         const ParseNode* tail = child(node, "TERM_TAIL");
         while (tail && !tail->children.empty() && tail->children.front()->symbol != "eps") {
             const std::string op = tail->children.front()->lexeme;
+            const std::string opcode = op == "*" ? "mul" : op == "/" ? "div" : op == "%" ? "mod" : "";
+            if (opcode.empty()) {
+                error(*tail->children.front(), "unsupported multiplicative operator '" + op + "'");
+                return false;
+            }
             const ParseNode* right = child(*tail, "UNARY");
             std::string rhs;
             if (!right || !lowerUnary(*right, rhs)) return false;
-            value = emit(op == "*" ? "mul" : op == "/" ? "div" : "mod", value, rhs);
+            value = emit(opcode, value, rhs);
             tail = child(*tail, "TERM_TAIL");
         }
         return true;
