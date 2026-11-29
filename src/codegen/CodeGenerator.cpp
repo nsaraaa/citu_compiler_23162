@@ -2,6 +2,7 @@
 
 #include <ostream>
 #include <set>
+#include <unordered_map>
 #include <vector>
 
 namespace citu {
@@ -17,6 +18,11 @@ bool startsWith(const ParseNode& node, const std::string& text) {
     return !node.children.empty() && node.children.front()->lexeme == text;
 }
 
+void collectArguments(const ParseNode& node, std::vector<const ParseNode*>& result) {
+    if (const ParseNode* expression = child(node, "EXPR")) result.push_back(expression);
+    if (const ParseNode* tail = child(node, "ARGS_TAIL")) collectArguments(*tail, result);
+}
+
 class Generator {
 public:
     Generator(const std::string& source, DiagnosticList& diagnostics)
@@ -26,17 +32,39 @@ public:
         const ParseNode* items = child(root, "ITEMS");
         std::vector<const ParseNode*> topItems;
         collectItems(items, topItems);
-        if (topItems.size() != 1 || !startsWith(*topItems.front(), "shuru")) {
-            error(root, "this code generation slice supports a main block without global declarations or functions");
+        const ParseNode* main = nullptr;
+        for (const ParseNode* item : topItems) {
+            if (startsWith(*item, "shuru")) {
+                if (main) { error(*item, "multiple main blocks in code generation input"); return false; }
+                main = item;
+            } else if (child(*item, "kaam")) {
+                const ParseNode* name = child(*item, "id");
+                if (!name || functions_.count(name->lexeme)) {
+                    error(*item, "missing or duplicate function name");
+                    return false;
+                }
+                functions_[name->lexeme] = describeFunction(*item);
+            } else {
+                error(*item, "global variables and struct definitions are not supported by this code generation slice");
+                return false;
+            }
+        }
+        if (!main) {
+            error(root, "code generation input has no main block");
             return false;
         }
 
-        const ParseNode* statements = child(*topItems.front(), "STMTS");
-        while (statements && !statements->children.empty() && statements->children.front()->symbol != "eps") {
-            const ParseNode* statement = child(*statements, "STMT");
-            if (statement && !lowerStatement(*statement)) return false;
-            statements = child(*statements, "STMTS");
+        for (const ParseNode* item : topItems) {
+            if (child(*item, "kaam") && !lowerFunction(*item)) return false;
         }
+        variables_.clear();
+        loopTargets_.clear();
+        emit("func", "main", "0", "-");
+        if (const ParseNode* block = child(*main, "STMTS")) {
+            if (!lowerStatements(*block)) return false;
+        }
+        emit("return", "0", "-", "-");
+        emit("endfunc", "-", "-", "-");
 
         out << "# CITU three-address code v1\n# source: " << source_
             << "\n# instruction\tindex\topcode\targ1\targ2\tresult\n";
@@ -48,10 +76,13 @@ public:
 
 private:
     struct Instruction { std::string op, a, b, result; };
+    struct FunctionInfo { std::string returnType; std::vector<std::string> parameterTypes; };
     std::string source_;
     DiagnosticList& diagnostics_;
     std::set<std::string> variables_;
     std::vector<Instruction> code_;
+    std::unordered_map<std::string, FunctionInfo> functions_;
+    std::vector<std::pair<std::string, std::string>> loopTargets_;
     size_t nextTemp_ = 1;
     size_t nextLabel_ = 1;
     bool failed_ = false;
@@ -68,6 +99,73 @@ private:
         collectItems(child(*list, "ITEMS"), result);
     }
 
+    static void collectParameters(const ParseNode& list, std::vector<const ParseNode*>& result) {
+        if (const ParseNode* parameter = child(list, "PARAM")) result.push_back(parameter);
+        if (const ParseNode* tail = child(list, "PARAMS_TAIL")) collectParameters(*tail, result);
+    }
+
+    static FunctionInfo describeFunction(const ParseNode& function) {
+        FunctionInfo info;
+        const ParseNode* returnType = child(function, "RTYPE");
+        const ParseNode* primitive = returnType ? child(*returnType, "PTYPE") : nullptr;
+        const ParseNode* voidType = returnType ? child(*returnType, "void") : nullptr;
+        if (primitive && !primitive->children.empty()) info.returnType = primitive->children.front()->lexeme;
+        else if (voidType) info.returnType = "void";
+        if (const ParseNode* parameters = child(function, "PARAMS")) {
+            std::vector<const ParseNode*> list;
+            collectParameters(*parameters, list);
+            for (const ParseNode* parameter : list) {
+                const ParseNode* type = child(*parameter, "PTYPE");
+                info.parameterTypes.push_back(type && !type->children.empty()
+                    ? type->children.front()->lexeme : "struct");
+            }
+        }
+        return info;
+    }
+
+    bool lowerFunction(const ParseNode& function) {
+        const ParseNode* name = child(function, "id");
+        const ParseNode* body = child(function, "BLOCK");
+        const FunctionInfo info = name ? functions_.at(name->lexeme) : FunctionInfo{};
+        if (!name || !body || (info.returnType != "int" && info.returnType != "void")) {
+            error(function, "initial function code generation supports int or void return types");
+            return false;
+        }
+        std::vector<const ParseNode*> parameters;
+        if (const ParseNode* list = child(function, "PARAMS")) collectParameters(*list, parameters);
+        variables_.clear();
+        loopTargets_.clear();
+        emit("func", name->lexeme, std::to_string(parameters.size()), "-");
+        for (size_t i = 0; i < parameters.size(); ++i) {
+            const ParseNode* type = child(*parameters[i], "PTYPE");
+            const ParseNode* parameterName = child(*parameters[i], "id");
+            if (!type || type->children.empty() || type->children.front()->lexeme != "int" || !parameterName) {
+                error(*parameters[i], "function parameters must have type int in this code generation slice");
+                return false;
+            }
+            if (!variables_.insert(parameterName->lexeme).second) {
+                error(*parameterName, "duplicate parameter name");
+                return false;
+            }
+            emit("param_in", std::to_string(i), "-", parameterName->lexeme);
+        }
+        if (!lowerBlock(*body)) return false;
+        if (info.returnType == "void") emit("return", "-", "-", "-");
+        emit("endfunc", "-", "-", "-");
+        return true;
+    }
+
+    bool lowerStatements(const ParseNode& list) {
+        const ParseNode* statements = &list;
+        while (!statements->children.empty() && statements->children.front()->symbol != "eps") {
+            const ParseNode* statement = child(*statements, "STMT");
+            if (!statement || !lowerStatement(*statement)) return false;
+            statements = child(*statements, "STMTS");
+            if (!statements) break;
+        }
+        return true;
+    }
+
     std::string temporary() { return "$t" + std::to_string(nextTemp_++); }
     std::string emit(const std::string& op, const std::string& a,
                      const std::string& b = "-", const std::string& result = "") {
@@ -78,6 +176,25 @@ private:
 
     bool lowerStatement(const ParseNode& statement) {
         if (startsWith(statement, "agar")) return lowerIf(statement);
+        if (startsWith(statement, "jabtak")) return lowerWhile(statement);
+        if (startsWith(statement, "liye")) return lowerFor(statement);
+        if (startsWith(statement, "nikalo") || startsWith(statement, "jari")) {
+            if (loopTargets_.empty()) {
+                error(statement, "loop control statement used outside a loop");
+                return false;
+            }
+            emit("goto", "-", "-", startsWith(statement, "nikalo")
+                ? loopTargets_.back().first : loopTargets_.back().second);
+            return true;
+        }
+        if (startsWith(statement, "wapas")) {
+            const ParseNode* value = child(statement, "RET_VAL");
+            const ParseNode* expression = value ? child(*value, "EXPR") : nullptr;
+            std::string result = "-";
+            if (expression && !lowerExpression(*expression, result)) return false;
+            emit("return", result, "-", "-");
+            return true;
+        }
         if (const ParseNode* block = child(statement, "BLOCK")) return lowerBlock(*block);
         if (const ParseNode* type = child(statement, "PTYPE")) {
             const std::string declared = type->children.empty() ? "" : type->children.front()->lexeme;
@@ -109,6 +226,10 @@ private:
             error(statement, "only int declarations and simple assignments are supported by this code generation slice");
             return false;
         }
+        if (startsWith(*idStatement, "(")) {
+            std::string ignored;
+            return lowerCall(*name, child(*idStatement, "ARGS"), false, ignored);
+        }
         if (!variables_.count(name->lexeme)) {
             error(*name, "assignment target is not a supported local int variable");
             return false;
@@ -120,12 +241,104 @@ private:
         }
         const ParseNode* value = child(*idStatement, "EXPR");
         if (!value) {
-            error(*idStatement, "function calls are not supported by this code generation slice");
+            error(*idStatement, "unsupported identifier statement");
+            return false;
+        }
+        return lowerAssignment(*name, child(*idStatement, "SUFFIX"), *value);
+    }
+
+    bool lowerAssignment(const ParseNode& name, const ParseNode* suffix, const ParseNode& expression) {
+        if (!variables_.count(name.lexeme)) {
+            error(name, "assignment target is not a supported local int variable");
+            return false;
+        }
+        if (suffix && !isEmpty(suffix)) {
+            error(*suffix, "array and struct assignments are not supported by this code generation slice");
             return false;
         }
         std::string source;
-        if (!lowerExpression(*value, source)) return false;
-        emit("move", source, "-", name->lexeme);
+        if (!lowerExpression(expression, source)) return false;
+        emit("move", source, "-", name.lexeme);
+        return true;
+    }
+
+    bool lowerForInit(const ParseNode& init) {
+        if (init.children.empty() || init.children.front()->symbol == "eps") return true;
+        const ParseNode* name = child(init, "id");
+        const ParseNode* expression = child(init, "EXPR");
+        if (!name || !expression) {
+            error(init, "for-loop initializer must declare or assign an int variable");
+            return false;
+        }
+        if (const ParseNode* type = child(init, "PTYPE")) {
+            if (type->children.empty() || type->children.front()->lexeme != "int") {
+                error(*type, "for-loop variables must have type int in this code generation slice");
+                return false;
+            }
+            if (!variables_.insert(name->lexeme).second) {
+                error(*name, "code generation subset does not support shadowed variable names");
+                return false;
+            }
+            std::string value;
+            if (!lowerExpression(*expression, value)) return false;
+            emit("move", value, "-", name->lexeme);
+            return true;
+        }
+        return lowerAssignment(*name, child(init, "SUFFIX"), *expression);
+    }
+
+    bool lowerForUpdate(const ParseNode& update) {
+        if (update.children.empty() || update.children.front()->symbol == "eps") return true;
+        const ParseNode* name = child(update, "id");
+        const ParseNode* expression = child(update, "EXPR");
+        if (!name || !expression) {
+            error(update, "for-loop update must assign an int variable");
+            return false;
+        }
+        return lowerAssignment(*name, child(update, "SUFFIX"), *expression);
+    }
+
+    bool lowerWhile(const ParseNode& statement) {
+        const ParseNode* condition = child(statement, "EXPR");
+        const ParseNode* body = child(statement, "BLOCK");
+        if (!condition || !body) {
+            error(statement, "malformed jabtak loop in typed input");
+            return false;
+        }
+        const std::string start = newLabel(), exit = newLabel();
+        emit("label", "-", "-", start);
+        if (!lowerCondition(*condition, exit)) return false;
+        loopTargets_.push_back({exit, start});
+        const bool bodyOk = lowerBlock(*body);
+        loopTargets_.pop_back();
+        if (!bodyOk) return false;
+        emit("goto", "-", "-", start);
+        emit("label", "-", "-", exit);
+        return true;
+    }
+
+    bool lowerFor(const ParseNode& statement) {
+        const ParseNode* init = child(statement, "FOR_INIT");
+        const ParseNode* optionalCondition = child(statement, "EXPR_OPT");
+        const ParseNode* update = child(statement, "FOR_UPDATE");
+        const ParseNode* body = child(statement, "BLOCK");
+        if (!init || !optionalCondition || !update || !body) {
+            error(statement, "malformed liye loop in typed input");
+            return false;
+        }
+        if (!lowerForInit(*init)) return false;
+        const std::string start = newLabel(), updateLabel = newLabel(), exit = newLabel();
+        emit("label", "-", "-", start);
+        if (const ParseNode* condition = child(*optionalCondition, "EXPR"))
+            if (!lowerCondition(*condition, exit)) return false;
+        loopTargets_.push_back({exit, updateLabel});
+        const bool bodyOk = lowerBlock(*body);
+        loopTargets_.pop_back();
+        if (!bodyOk) return false;
+        emit("label", "-", "-", updateLabel);
+        if (!lowerForUpdate(*update)) return false;
+        emit("goto", "-", "-", start);
+        emit("label", "-", "-", exit);
         return true;
     }
 
@@ -275,17 +488,48 @@ private:
         return primary && lowerPrimary(*primary, value);
     }
 
+    bool lowerCall(const ParseNode& name, const ParseNode* arguments,
+                   bool valueRequired, std::string& result) {
+        const auto function = functions_.find(name.lexeme);
+        if (function == functions_.end()) {
+            error(name, "call to undeclared function '" + name.lexeme + "'");
+            return false;
+        }
+        std::vector<const ParseNode*> expressions;
+        if (arguments) collectArguments(*arguments, expressions);
+        if (expressions.size() != function->second.parameterTypes.size()) {
+            error(name, "function '" + name.lexeme + "' called with the wrong number of arguments");
+            return false;
+        }
+        if (valueRequired && function->second.returnType == "void") {
+            error(name, "void function call cannot be used as an expression");
+            return false;
+        }
+        std::vector<std::string> values;
+        for (const ParseNode* expression : expressions) {
+            std::string argument;
+            if (!lowerExpression(*expression, argument)) return false;
+            values.push_back(argument);
+        }
+        for (const std::string& argument : values) emit("param", argument, "-", "-");
+        result = valueRequired ? temporary() : "-";
+        emit("call", name.lexeme, std::to_string(values.size()), result);
+        return true;
+    }
+
     bool lowerPrimary(const ParseNode& node, std::string& value) {
         if (const ParseNode* literal = child(node, "intlit")) {
             value = literal->lexeme;
             return true;
         }
         if (const ParseNode* name = child(node, "id")) {
+            const ParseNode* idExpr = child(node, "ID_EXPR");
+            if (idExpr && startsWith(*idExpr, "("))
+                return lowerCall(*name, child(*idExpr, "ARGS"), true, value);
             if (!variables_.count(name->lexeme)) {
                 error(*name, "identifier is not a supported local int variable");
                 return false;
             }
-            const ParseNode* idExpr = child(node, "ID_EXPR");
             const ParseNode* suffix = idExpr ? child(*idExpr, "SUFFIX") : nullptr;
             if (!suffix || (!suffix->children.empty() && suffix->children.front()->symbol != "eps")) {
                 error(*name, "calls, arrays, and struct fields are not supported in this code generation slice");

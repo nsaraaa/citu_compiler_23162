@@ -182,14 +182,19 @@ instruction<TAB>7<TAB>label<TAB>-<TAB>-<TAB>$L2
 Use `citu codegen <typed_file> [-o tac_file]`; by default the output is
 `build/<name>.tac`. Conditional opcodes `if_eq`, `if_ne`, `if_lt`, `if_le`,
 `if_gt`, and `if_ge` jump to the target in `result` when the condition is true.
-`goto` jumps unconditionally and `label` marks a target. The initial `agar`
-lowering accepts one relational comparison and supports an optional `warna`
-block, including `warna agar` chains. It does not yet lower logical `aur`/`ya`
-conditions.
+`goto` jumps unconditionally and `label` marks a target. `agar` supports one
+relational comparison and an optional `warna` block, including `warna agar`
+chains. `jabtak` and `liye` lower to labels and jumps; `nikalo` jumps to the
+loop exit and `jari` jumps to the next loop test or update.
 
-This code generation slice handles a single main block, local `int`
-declarations, simple assignments, and integer arithmetic in the supported
-conditions and expressions. Unsupported constructs produce an error rather
+Functions use `func` (name and parameter count), `param_in` (parameter index
+and local name), `param` (an outgoing argument value), `call` (function,
+argument count, result or `-`), `return` (value or `-`), and `endfunc`.
+The supported function subset has `int` or `void` return type and `int`
+parameters. Code generation supports local `int` declarations, simple
+assignments, integer arithmetic, relational conditions, `agar`, `jabtak`,
+`liye`, and function calls. Logical `aur`/`ya`, arrays, structs, and global
+variables are not lowered yet. Unsupported constructs produce an error rather
 than being silently omitted.
 
 ## 8. Planned for later phases
