@@ -314,8 +314,25 @@ private:
     std::string temporary() { return "$t" + std::to_string(nextTemp_++); }
     std::string emit(const std::string& op, const std::string& a,
                      const std::string& b = "-", const std::string& result = "") {
+        if (result.empty()) {
+            if ((op == "add" && b == "0") || (op == "sub" && b == "0") ||
+                (op == "mul" && b == "1")) return a;
+            if ((op == "add" && a == "0") || (op == "mul" && a == "1")) return b;
+            if (op == "mul" && (a == "0" || b == "0")) return "0";
+        }
         const std::string target = result.empty() ? temporary() : result;
-        code_.push_back({op, a, b, target});
+        // Small algebraic peephole: remove identity operations before assembly
+        // emission so they do not become needless arithmetic instructions.
+        if ((op == "add" && b == "0") || (op == "sub" && b == "0") ||
+            (op == "mul" && b == "1")) {
+            code_.push_back({"move", a, "-", target});
+        } else if ((op == "add" && a == "0") || (op == "mul" && a == "1")) {
+            code_.push_back({"move", b, "-", target});
+        } else if (op == "mul" && (a == "0" || b == "0")) {
+            code_.push_back({"move", "0", "-", target});
+        } else {
+            code_.push_back({op, a, b, target});
+        }
         return target;
     }
 

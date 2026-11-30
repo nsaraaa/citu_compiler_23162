@@ -172,6 +172,11 @@ example, a function begins with a global `_name` symbol and an AArch64 stack
 frame prologue. The compiler's instruction records are internal only and are
 not written to an intermediate TAC file.
 
+Code generation applies a small algebraic peephole before emitting assembly:
+addition or subtraction by zero and multiplication by one reuse the existing
+operand, while multiplication by zero becomes the constant zero. These cases
+remove the corresponding arithmetic instruction from the generated assembly.
+
 Use `citu codegen <typed_file> [-o assembly_file]`; by default the output is
 `build/<name>.s`. This code generation slice supports local integer scalars,
 integer arrays, structs with scalar integer fields, one-level array indexing
