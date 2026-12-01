@@ -179,6 +179,13 @@ remove the corresponding arithmetic instruction from the generated assembly.
 When both operands of an integer arithmetic operation are constants, code
 generation also folds them to one constant, provided the result fits in a
 signed 32-bit integer. Division by zero and overflowing folds are left intact.
+Multiplication by a positive power of two is strength-reduced to an AArch64
+left shift; for example, `x * 8` becomes an instruction such as
+`lsl w11, w9, #3`.
+Assignments of a variable to itself (`x = x`) are also removed before
+assembly emission because they do not change the variable's value.
+Comparisons between integer constants are folded too: an always-true branch
+becomes an unconditional jump, and an always-false branch is omitted.
 
 Use `citu codegen <typed_file> [-o assembly_file]`; by default the output is
 `build/<name>.s`. This code generation slice supports local integer scalars,

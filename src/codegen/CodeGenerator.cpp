@@ -149,6 +149,7 @@ private:
                 if (x.op == "param_in") var(x.result);
                 else if (x.op == "move") { var(x.a); var(x.result); }
                 else if (x.op == "add" || x.op == "sub" || x.op == "mul" || x.op == "div" || x.op == "mod") { var(x.a); var(x.b); var(x.result); }
+                else if (x.op == "shl") { var(x.a); var(x.result); }
                 else if (x.op == "neg") { var(x.a); var(x.result); }
                 else if (x.op.rfind("if_",0)==0) { var(x.a); var(x.b); }
                 else if (x.op == "load_index") { var(x.a); var(x.b); var(x.result); }
@@ -172,6 +173,10 @@ private:
                     if (x.op == "div") out << "    sdiv w11, w9, w10\n";
                     else if (x.op == "mod") out << "    sdiv w11, w9, w10\n    msub w11, w11, w10, w9\n";
                     else out << "    " << (x.op=="add"?"add":x.op=="sub"?"sub":"mul") << " w11, w9, w10\n";
+                    store(out,x.result,"w11",slots);
+                } else if (x.op == "shl") {
+                    load(out,x.a,"w9",slots);
+                    out << "    lsl w11, w9, #" << x.b << '\n';
                     store(out,x.result,"w11",slots);
                 } else if (x.op == "neg") { load(out,x.a,"w9",slots); out << "    neg w11, w9\n"; store(out,x.result,"w11",slots); }
                 else if (x.op == "label") out << asmLabel(x.result) << ":\n";
@@ -344,8 +349,47 @@ private:
         return true;
     }
 
+    static int powerOfTwoShift(const std::string& value) {
+        if (!isInteger(value)) return -1;
+        errno = 0;
+        const long long factor = std::strtoll(value.c_str(), nullptr, 10);
+        if (errno == ERANGE || factor < 2 || factor > (1LL << 30) ||
+            (factor & (factor - 1)) != 0) return -1;
+        int shift = 0;
+        for (long long n = factor; n > 1; n >>= 1) ++shift;
+        return shift;
+    }
+
+    static bool evaluateBranch(const std::string& op, const std::string& a,
+                               const std::string& b, bool& taken) {
+        if (!isInteger(a) || !isInteger(b) || op.rfind("if_", 0) != 0) return false;
+        errno = 0;
+        const long long left = std::strtoll(a.c_str(), nullptr, 10);
+        if (errno == ERANGE) return false;
+        errno = 0;
+        const long long right = std::strtoll(b.c_str(), nullptr, 10);
+        if (errno == ERANGE || left < std::numeric_limits<int32_t>::min() ||
+            left > std::numeric_limits<int32_t>::max() ||
+            right < std::numeric_limits<int32_t>::min() ||
+            right > std::numeric_limits<int32_t>::max()) return false;
+        if (op == "if_eq") taken = left == right;
+        else if (op == "if_ne") taken = left != right;
+        else if (op == "if_lt") taken = left < right;
+        else if (op == "if_le") taken = left <= right;
+        else if (op == "if_gt") taken = left > right;
+        else if (op == "if_ge") taken = left >= right;
+        else return false;
+        return true;
+    }
+
     std::string emit(const std::string& op, const std::string& a,
                      const std::string& b = "-", const std::string& result = "") {
+        if (op == "move" && a == result) return result;
+        bool branchTaken = false;
+        if (!result.empty() && evaluateBranch(op, a, b, branchTaken)) {
+            if (branchTaken) code_.push_back({"goto", "-", "-", result});
+            return result;
+        }
         std::string folded;
         if (foldArithmetic(op, a, b, folded)) {
             if (result.empty()) return folded;
@@ -359,6 +403,18 @@ private:
             if (op == "mul" && (a == "0" || b == "0")) return "0";
         }
         const std::string target = result.empty() ? temporary() : result;
+        std::string emittedOp = op, emittedA = a, emittedB = b;
+        if (op == "mul") {
+            int shift = powerOfTwoShift(a);
+            if (shift >= 0) {
+                emittedOp = "shl";
+                emittedA = b;
+                emittedB = std::to_string(shift);
+            } else if ((shift = powerOfTwoShift(b)) >= 0) {
+                emittedOp = "shl";
+                emittedB = std::to_string(shift);
+            }
+        }
         // Small algebraic peephole: remove identity operations before assembly
         // emission so they do not become needless arithmetic instructions.
         if ((op == "add" && b == "0") || (op == "sub" && b == "0") ||
@@ -369,7 +425,7 @@ private:
         } else if (op == "mul" && (a == "0" || b == "0")) {
             code_.push_back({"move", "0", "-", target});
         } else {
-            code_.push_back({op, a, b, target});
+            code_.push_back({emittedOp, emittedA, emittedB, target});
         }
         return target;
     }
