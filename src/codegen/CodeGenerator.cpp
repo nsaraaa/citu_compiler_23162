@@ -3,7 +3,10 @@
 #include <ostream>
 #include <sstream>
 #include <algorithm>
+#include <cerrno>
+#include <cstdint>
 #include <cstdlib>
+#include <limits>
 #include <unordered_map>
 #include <vector>
 
@@ -312,8 +315,43 @@ private:
     }
 
     std::string temporary() { return "$t" + std::to_string(nextTemp_++); }
+    static bool foldArithmetic(const std::string& op, const std::string& a,
+                               const std::string& b, std::string& folded) {
+        if (!isInteger(a) || !isInteger(b)) return false;
+        errno = 0;
+        const long long left = std::strtoll(a.c_str(), nullptr, 10);
+        if (errno == ERANGE) return false;
+        errno = 0;
+        const long long right = std::strtoll(b.c_str(), nullptr, 10);
+        if (errno == ERANGE) return false;
+        if (left < std::numeric_limits<int32_t>::min() || left > std::numeric_limits<int32_t>::max() ||
+            right < std::numeric_limits<int32_t>::min() || right > std::numeric_limits<int32_t>::max())
+            return false;
+
+        long long value = 0;
+        if (op == "add") value = left + right;
+        else if (op == "sub") value = left - right;
+        else if (op == "mul") value = left * right;
+        else if (op == "div" || op == "mod") {
+            if (right == 0 || (left == std::numeric_limits<int32_t>::min() && right == -1))
+                return false;
+            value = op == "div" ? left / right : left % right;
+        } else return false;
+
+        if (value < std::numeric_limits<int32_t>::min() ||
+            value > std::numeric_limits<int32_t>::max()) return false;
+        folded = std::to_string(value);
+        return true;
+    }
+
     std::string emit(const std::string& op, const std::string& a,
                      const std::string& b = "-", const std::string& result = "") {
+        std::string folded;
+        if (foldArithmetic(op, a, b, folded)) {
+            if (result.empty()) return folded;
+            code_.push_back({"move", folded, "-", result});
+            return result;
+        }
         if (result.empty()) {
             if ((op == "add" && b == "0") || (op == "sub" && b == "0") ||
                 (op == "mul" && b == "1")) return a;
