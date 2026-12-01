@@ -176,6 +176,9 @@ Code generation applies a small algebraic peephole before emitting assembly:
 addition or subtraction by zero and multiplication by one reuse the existing
 operand, while multiplication by zero becomes the constant zero. These cases
 remove the corresponding arithmetic instruction from the generated assembly.
+When both operands of an integer arithmetic operation are constants, code
+generation also folds them to one constant, provided the result fits in a
+signed 32-bit integer. Division by zero and overflowing folds are left intact.
 
 Use `citu codegen <typed_file> [-o assembly_file]`; by default the output is
 `build/<name>.s`. This code generation slice supports local integer scalars,
