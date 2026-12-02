@@ -182,10 +182,17 @@ signed 32-bit integer. Division by zero and overflowing folds are left intact.
 Multiplication by a positive power of two is strength-reduced to an AArch64
 left shift; for example, `x * 8` becomes an instruction such as
 `lsl w11, w9, #3`.
+Division by one reuses the original value. Division by a positive power of two
+uses arithmetic shifts with a sign correction, preserving integer division's
+rounding toward zero for negative operands.
 Assignments of a variable to itself (`x = x`) are also removed before
 assembly emission because they do not change the variable's value.
 Comparisons between integer constants are folded too: an always-true branch
 becomes an unconditional jump, and an always-false branch is omitted.
+Instructions after an unconditional jump or return are removed up to the next
+label. Array reads and writes with a constant index use a direct frame-relative
+memory operand when its offset fits the AArch64 load/store encoding, avoiding
+the separate index and address calculation instructions.
 
 Use `citu codegen <typed_file> [-o assembly_file]`; by default the output is
 `build/<name>.s`. This code generation slice supports local integer scalars,

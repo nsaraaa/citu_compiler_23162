@@ -80,6 +80,7 @@ public:
         emit("return", "0", "-", "-");
         emit("endfunc", "-", "-", "-");
 
+        removeUnreachableInstructions();
         return emitAssembly(out);
     }
 
@@ -119,6 +120,20 @@ private:
                       const std::unordered_map<std::string,int>& slots) {
         if (slots.count(s)) out << "    str " << reg << ", [x29, #-" << slots.at(s) << "]\n";
     }
+    void removeUnreachableInstructions() {
+        std::vector<Instruction> reachable;
+        reachable.reserve(code_.size());
+        bool unreachable = false;
+        for (const Instruction& ins : code_) {
+            if (unreachable) {
+                if (ins.op != "label" && ins.op != "endfunc") continue;
+                unreachable = false;
+            }
+            reachable.push_back(ins);
+            if (ins.op == "goto" || ins.op == "return") unreachable = true;
+        }
+        code_.swap(reachable);
+    }
     bool emitAssembly(std::ostream& out) {
         out << "// CITU compiler output: AArch64 assembly\n// source: " << source_
             << "\n.section __TEXT,__text,regular,pure_instructions\n";
@@ -149,6 +164,7 @@ private:
                 if (x.op == "param_in") var(x.result);
                 else if (x.op == "move") { var(x.a); var(x.result); }
                 else if (x.op == "add" || x.op == "sub" || x.op == "mul" || x.op == "div" || x.op == "mod") { var(x.a); var(x.b); var(x.result); }
+                else if (x.op == "div_pow2") { var(x.a); var(x.result); }
                 else if (x.op == "shl") { var(x.a); var(x.result); }
                 else if (x.op == "neg") { var(x.a); var(x.result); }
                 else if (x.op.rfind("if_",0)==0) { var(x.a); var(x.b); }
@@ -178,6 +194,15 @@ private:
                     load(out,x.a,"w9",slots);
                     out << "    lsl w11, w9, #" << x.b << '\n';
                     store(out,x.result,"w11",slots);
+                } else if (x.op == "div_pow2") {
+                    const unsigned shift = static_cast<unsigned>(std::atoi(x.b.c_str()));
+                    const unsigned mask = (1U << shift) - 1U;
+                    load(out,x.a,"w9",slots);
+                    out << "    asr w10, w9, #31\n"
+                        << "    and w10, w10, #" << mask << '\n'
+                        << "    add w11, w9, w10\n"
+                        << "    asr w11, w11, #" << shift << '\n';
+                    store(out,x.result,"w11",slots);
                 } else if (x.op == "neg") { load(out,x.a,"w9",slots); out << "    neg w11, w9\n"; store(out,x.result,"w11",slots); }
                 else if (x.op == "label") out << asmLabel(x.result) << ":\n";
                 else if (x.op == "goto") out << "    b " << asmLabel(x.result) << '\n';
@@ -189,9 +214,34 @@ private:
                     load(out,x.a,"w9",slots); out << "    str w9, [x29, #-" << slots[x.b]-std::atoi(x.result.c_str())*4 << "]\n";
                 } else if (x.op == "load_index" || x.op == "store_index") {
                     std::string base=x.op=="load_index"?x.a:x.b, idx=x.op=="load_index"?x.b:x.result;
-                    load(out,idx,"w10",slots); out << "    sub x11, x29, #" << slots[base] << "\n    add x11, x11, w10, sxtw #2\n";
-                    if (x.op=="load_index") { out << "    ldr w9, [x11]\n"; store(out,x.result,"w9",slots); }
-                    else { load(out,x.a,"w9",slots); out << "    str w9, [x11]\n"; }
+                    bool direct = false;
+                    if (isInteger(idx)) {
+                        errno = 0;
+                        const long long element = std::strtoll(idx.c_str(), nullptr, 10);
+                        if (errno != ERANGE && element >= std::numeric_limits<int32_t>::min() &&
+                            element <= std::numeric_limits<int32_t>::max()) {
+                            const long long offset = static_cast<long long>(slots[base]) - element * 4;
+                            if (offset >= -256 && offset <= 4095 && offset % 4 == 0) {
+                                const std::string address = "[x29, #" +
+                                    std::string(offset >= 0 ? "-" : "") +
+                                    std::to_string(offset >= 0 ? offset : -offset) + "]";
+                                if (x.op=="load_index") {
+                                    out << "    ldr w9, " << address << '\n';
+                                    store(out,x.result,"w9",slots);
+                                } else {
+                                    load(out,x.a,"w9",slots);
+                                    out << "    str w9, " << address << '\n';
+                                }
+                                direct = true;
+                            }
+                        }
+                    }
+                    if (!direct) {
+                        load(out,idx,"w10",slots);
+                        out << "    sub x11, x29, #" << slots[base] << "\n    add x11, x11, w10, sxtw #2\n";
+                        if (x.op=="load_index") { out << "    ldr w9, [x11]\n"; store(out,x.result,"w9",slots); }
+                        else { load(out,x.a,"w9",slots); out << "    str w9, [x11]\n"; }
+                    }
                 } else if (x.op == "param") load(out,x.a,"w"+std::to_string(arg++),slots);
                 else if (x.op == "call") { out << "    bl _" << x.a << '\n'; if(x.result!="-") store(out,x.result,"w0",slots); arg=0; }
                 else if (x.op == "return") { if(x.a!="-") load(out,x.a,"w0",slots); else out << "    mov w0, #0\n"; out << "    b " << ep << '\n'; }
@@ -398,7 +448,7 @@ private:
         }
         if (result.empty()) {
             if ((op == "add" && b == "0") || (op == "sub" && b == "0") ||
-                (op == "mul" && b == "1")) return a;
+                (op == "mul" && b == "1") || (op == "div" && b == "1")) return a;
             if ((op == "add" && a == "0") || (op == "mul" && a == "1")) return b;
             if (op == "mul" && (a == "0" || b == "0")) return "0";
         }
@@ -414,11 +464,17 @@ private:
                 emittedOp = "shl";
                 emittedB = std::to_string(shift);
             }
+        } else if (op == "div") {
+            const int shift = powerOfTwoShift(b);
+            if (shift > 0) {
+                emittedOp = "div_pow2";
+                emittedB = std::to_string(shift);
+            }
         }
         // Small algebraic peephole: remove identity operations before assembly
         // emission so they do not become needless arithmetic instructions.
         if ((op == "add" && b == "0") || (op == "sub" && b == "0") ||
-            (op == "mul" && b == "1")) {
+            (op == "mul" && b == "1") || (op == "div" && b == "1")) {
             code_.push_back({"move", a, "-", target});
         } else if ((op == "add" && a == "0") || (op == "mul" && a == "1")) {
             code_.push_back({"move", b, "-", target});
