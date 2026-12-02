@@ -188,6 +188,9 @@ rounding toward zero for negative operands.
 Repeated arithmetic expressions in one straight-line region reuse the earlier
 temporary; the cache is cleared at writes, calls, memory accesses, and control
 flow boundaries. Remainder by one is folded to zero.
+After lowering, local constants are propagated within straight-line regions,
+allowing expressions and comparisons that become constant to be folded before
+assembly is written.
 Assignments of a variable to itself (`x = x`) are also removed before
 assembly emission because they do not change the variable's value.
 Comparisons between integer constants are folded too: an always-true branch

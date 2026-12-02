@@ -80,6 +80,7 @@ public:
         emit("return", "0", "-", "-");
         emit("endfunc", "-", "-", "-");
 
+        propagateConstants();
         removeUnreachableInstructions();
         return emitAssembly(out);
     }
@@ -120,6 +121,110 @@ private:
     static void store(std::ostream& out, const std::string& s, const std::string& reg,
                       const std::unordered_map<std::string,int>& slots) {
         if (slots.count(s)) out << "    str " << reg << ", [x29, #-" << slots.at(s) << "]\n";
+    }
+    static bool parseInt32(const std::string& text, int32_t& value) {
+        if (!isInteger(text)) return false;
+        errno = 0;
+        const long long parsed = std::strtoll(text.c_str(), nullptr, 10);
+        if (errno == ERANGE || parsed < std::numeric_limits<int32_t>::min() ||
+            parsed > std::numeric_limits<int32_t>::max()) return false;
+        value = static_cast<int32_t>(parsed);
+        return true;
+    }
+    static bool foldInstruction(const Instruction& ins, std::string& value) {
+        std::string folded;
+        if (foldArithmetic(ins.op, ins.a, ins.b, folded)) { value = folded; return true; }
+        int32_t operand = 0;
+        if (ins.op == "neg" && parseInt32(ins.a, operand) &&
+            operand != std::numeric_limits<int32_t>::min()) {
+            value = std::to_string(-operand);
+            return true;
+        }
+        if (ins.op == "shl" && parseInt32(ins.a, operand)) {
+            int32_t shift = 0;
+            if (parseInt32(ins.b, shift) && shift >= 0 && shift <= 30) {
+                const int64_t result = static_cast<int64_t>(operand) * (1LL << shift);
+                if (result >= std::numeric_limits<int32_t>::min() &&
+                    result <= std::numeric_limits<int32_t>::max()) {
+                    value = std::to_string(result);
+                    return true;
+                }
+            }
+        }
+        if (ins.op == "div_pow2" && parseInt32(ins.a, operand)) {
+            int32_t shift = 0;
+            if (parseInt32(ins.b, shift) && shift > 0 && shift <= 30) {
+                value = std::to_string(operand / (1LL << shift));
+                return true;
+            }
+        }
+        return false;
+    }
+    void propagateConstants() {
+        std::unordered_map<std::string, std::string> constants;
+        std::vector<Instruction> rewritten;
+        rewritten.reserve(code_.size());
+        auto replaceUse = [&](std::string& value) {
+            const auto found = constants.find(value);
+            if (found != constants.end()) value = found->second;
+        };
+        for (Instruction ins : code_) {
+            if (ins.op == "func" || ins.op == "label") constants.clear();
+            if (ins.op == "move") {
+                replaceUse(ins.a);
+                if (isInteger(ins.a)) constants[ins.result] = ins.a;
+                else constants.erase(ins.result);
+                rewritten.push_back(std::move(ins));
+            } else if (ins.op == "add" || ins.op == "sub" || ins.op == "mul" ||
+                       ins.op == "div" || ins.op == "mod" || ins.op == "neg" ||
+                       ins.op == "shl" || ins.op == "div_pow2") {
+                replaceUse(ins.a);
+                if (ins.op != "neg") replaceUse(ins.b);
+                std::string folded;
+                if (foldInstruction(ins, folded)) {
+                    ins = {"move", folded, "-", ins.result};
+                    constants[ins.result] = folded;
+                } else constants.erase(ins.result);
+                rewritten.push_back(std::move(ins));
+            } else if (ins.op.rfind("if_", 0) == 0) {
+                replaceUse(ins.a);
+                replaceUse(ins.b);
+                bool taken = false;
+                if (evaluateBranch(ins.op, ins.a, ins.b, taken)) {
+                    if (taken) rewritten.push_back({"goto", "-", "-", ins.result});
+                } else rewritten.push_back(std::move(ins));
+                constants.clear();
+            } else if (ins.op == "param" || ins.op == "return") {
+                replaceUse(ins.a);
+                rewritten.push_back(std::move(ins));
+                if (rewritten.back().op == "return") constants.clear();
+            } else if (ins.op == "load_index" || ins.op == "load_field") {
+                replaceUse(ins.a);
+                if (ins.op == "load_index") replaceUse(ins.b);
+                constants.erase(ins.result);
+                rewritten.push_back(std::move(ins));
+                constants.clear();
+            } else if (ins.op == "store_index" || ins.op == "store_field") {
+                replaceUse(ins.a);
+                replaceUse(ins.b);
+                if (ins.op == "store_index") replaceUse(ins.result);
+                rewritten.push_back(std::move(ins));
+                constants.clear();
+            } else if (ins.op == "call") {
+                constants.erase(ins.result);
+                rewritten.push_back(std::move(ins));
+                constants.clear();
+            } else if (ins.op == "goto" || ins.op == "endfunc" ||
+                       ins.op == "alloc_array" || ins.op == "alloc_struct" ||
+                       ins.op == "param_in") {
+                if (ins.op == "alloc_array" || ins.op == "alloc_struct" || ins.op == "param_in")
+                    constants.erase(ins.result);
+                rewritten.push_back(std::move(ins));
+                if (rewritten.back().op != "alloc_array" && rewritten.back().op != "alloc_struct" &&
+                    rewritten.back().op != "param_in") constants.clear();
+            } else rewritten.push_back(std::move(ins));
+        }
+        code_.swap(rewritten);
     }
     void removeUnreachableInstructions() {
         std::vector<Instruction> reachable;
