@@ -96,6 +96,7 @@ private:
     std::vector<Instruction> code_;
     std::unordered_map<std::string, FunctionInfo> functions_;
     std::unordered_map<std::string, StructInfo> structs_;
+    std::unordered_map<std::string, std::string> commonExpressions_;
     std::vector<std::pair<std::string, std::string>> loopTargets_;
     size_t nextTemp_ = 1;
     size_t nextLabel_ = 1;
@@ -434,6 +435,9 @@ private:
 
     std::string emit(const std::string& op, const std::string& a,
                      const std::string& b = "-", const std::string& result = "") {
+        const bool isArithmetic = op == "add" || op == "sub" || op == "mul" ||
+            op == "div" || op == "mod" || op == "shl" || op == "div_pow2" || op == "neg";
+        if (!isArithmetic && !(op == "move" && a == result)) commonExpressions_.clear();
         if (op == "move" && a == result) return result;
         bool branchTaken = false;
         if (!result.empty() && evaluateBranch(op, a, b, branchTaken)) {
@@ -451,6 +455,10 @@ private:
                 (op == "mul" && b == "1") || (op == "div" && b == "1")) return a;
             if ((op == "add" && a == "0") || (op == "mul" && a == "1")) return b;
             if (op == "mul" && (a == "0" || b == "0")) return "0";
+            if (op == "mod" && b == "1") return "0";
+        } else if (op == "mod" && b == "1") {
+            code_.push_back({"move", "0", "-", result});
+            return result;
         }
         const std::string target = result.empty() ? temporary() : result;
         std::string emittedOp = op, emittedA = a, emittedB = b;
@@ -471,6 +479,15 @@ private:
                 emittedB = std::to_string(shift);
             }
         }
+        const bool cacheable = result.empty() && isArithmetic;
+        std::string expressionKey;
+        if (cacheable) {
+            if ((emittedOp == "add" || emittedOp == "mul") && emittedB < emittedA)
+                std::swap(emittedA, emittedB);
+            expressionKey = emittedOp + "|" + emittedA + "|" + emittedB;
+            const auto existing = commonExpressions_.find(expressionKey);
+            if (existing != commonExpressions_.end()) return existing->second;
+        }
         // Small algebraic peephole: remove identity operations before assembly
         // emission so they do not become needless arithmetic instructions.
         if ((op == "add" && b == "0") || (op == "sub" && b == "0") ||
@@ -483,6 +500,7 @@ private:
         } else {
             code_.push_back({emittedOp, emittedA, emittedB, target});
         }
+        if (cacheable) commonExpressions_[expressionKey] = target;
         return target;
     }
 

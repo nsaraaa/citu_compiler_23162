@@ -185,6 +185,9 @@ left shift; for example, `x * 8` becomes an instruction such as
 Division by one reuses the original value. Division by a positive power of two
 uses arithmetic shifts with a sign correction, preserving integer division's
 rounding toward zero for negative operands.
+Repeated arithmetic expressions in one straight-line region reuse the earlier
+temporary; the cache is cleared at writes, calls, memory accesses, and control
+flow boundaries. Remainder by one is folded to zero.
 Assignments of a variable to itself (`x = x`) are also removed before
 assembly emission because they do not change the variable's value.
 Comparisons between integer constants are folded too: an always-true branch
