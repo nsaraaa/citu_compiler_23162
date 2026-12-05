@@ -191,6 +191,8 @@ flow boundaries. Remainder by one is folded to zero.
 After lowering, local constants are propagated within straight-line regions,
 allowing expressions and comparisons that become constant to be folded before
 assembly is written.
+For Apple M1's AArch64 instruction set, a product used only by the immediately
+following addition is combined into one `madd` instruction when possible.
 Assignments of a variable to itself (`x = x`) are also removed before
 assembly emission because they do not change the variable's value.
 Comparisons between integer constants are folded too: an always-true branch

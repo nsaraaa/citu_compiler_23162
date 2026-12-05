@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <limits>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace citu {
@@ -82,11 +83,18 @@ public:
 
         propagateConstants();
         removeUnreachableInstructions();
+        fuseMultiplyAdd();
         return emitAssembly(out);
     }
 
 private:
-    struct Instruction { std::string op, a, b, result; };
+    struct Instruction {
+        std::string op, a, b, result, extra;
+        Instruction(std::string opcode, std::string argA = "-", std::string argB = "-",
+                    std::string output = "", std::string additional = "")
+            : op(std::move(opcode)), a(std::move(argA)), b(std::move(argB)),
+              result(std::move(output)), extra(std::move(additional)) {}
+    };
     struct FunctionInfo { std::string returnType; std::vector<std::string> parameterTypes; };
     struct VariableInfo { std::string type; bool array = false; };
     struct StructInfo { std::unordered_map<std::string, size_t> fields; };
@@ -240,6 +248,37 @@ private:
         }
         code_.swap(reachable);
     }
+    void fuseMultiplyAdd() {
+        auto useCount = [&](const std::string& temporaryName) {
+            size_t uses = 0;
+            for (const Instruction& ins : code_) {
+                uses += ins.a == temporaryName;
+                uses += ins.b == temporaryName;
+                uses += ins.op == "store_index" && ins.result == temporaryName;
+            }
+            return uses;
+        };
+        std::vector<Instruction> fused;
+        fused.reserve(code_.size());
+        for (size_t i = 0; i < code_.size();) {
+            if (i + 1 < code_.size() && code_[i].op == "mul" &&
+                code_[i + 1].op == "add" && code_[i].result.rfind("$t", 0) == 0 &&
+                useCount(code_[i].result) == 1) {
+                const Instruction& product = code_[i];
+                const Instruction& sum = code_[i + 1];
+                const bool productIsLeft = sum.a == product.result;
+                const bool productIsRight = sum.b == product.result;
+                if (productIsLeft != productIsRight) {
+                    const std::string addend = productIsLeft ? sum.b : sum.a;
+                    fused.emplace_back("madd", product.a, product.b, sum.result, addend);
+                    i += 2;
+                    continue;
+                }
+            }
+            fused.push_back(code_[i++]);
+        }
+        code_.swap(fused);
+    }
     bool emitAssembly(std::ostream& out) {
         out << "// CITU compiler output: AArch64 assembly\n// source: " << source_
             << "\n.section __TEXT,__text,regular,pure_instructions\n";
@@ -270,6 +309,7 @@ private:
                 if (x.op == "param_in") var(x.result);
                 else if (x.op == "move") { var(x.a); var(x.result); }
                 else if (x.op == "add" || x.op == "sub" || x.op == "mul" || x.op == "div" || x.op == "mod") { var(x.a); var(x.b); var(x.result); }
+                else if (x.op == "madd") { var(x.a); var(x.b); var(x.extra); var(x.result); }
                 else if (x.op == "div_pow2") { var(x.a); var(x.result); }
                 else if (x.op == "shl") { var(x.a); var(x.result); }
                 else if (x.op == "neg") { var(x.a); var(x.result); }
@@ -299,6 +339,12 @@ private:
                 } else if (x.op == "shl") {
                     load(out,x.a,"w9",slots);
                     out << "    lsl w11, w9, #" << x.b << '\n';
+                    store(out,x.result,"w11",slots);
+                } else if (x.op == "madd") {
+                    load(out,x.a,"w9",slots);
+                    load(out,x.b,"w10",slots);
+                    load(out,x.extra,"w12",slots);
+                    out << "    madd w11, w9, w10, w12\n";
                     store(out,x.result,"w11",slots);
                 } else if (x.op == "div_pow2") {
                     const unsigned shift = static_cast<unsigned>(std::atoi(x.b.c_str()));
