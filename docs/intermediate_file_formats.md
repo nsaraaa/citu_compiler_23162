@@ -193,6 +193,8 @@ allowing expressions and comparisons that become constant to be folded before
 assembly is written.
 For Apple M1's AArch64 instruction set, a product used only by the immediately
 following addition is combined into one `madd` instruction when possible.
+Conditional comparisons against encodable nonnegative constants use AArch64's
+immediate `cmp` form, avoiding a separate constant load into another register.
 Assignments of a variable to itself (`x = x`) are also removed before
 assembly emission because they do not change the variable's value.
 Comparisons between integer constants are folded too: an always-true branch

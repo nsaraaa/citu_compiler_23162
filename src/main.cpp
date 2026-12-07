@@ -22,7 +22,7 @@ namespace {
 const char* kDefaultGrammar = "docs/grammar/citu.grammar.txt";
 
 const char* kUsage =
-    "CITU Compiler - front end (lexer + LL(1) parser)\n\n"
+    "CITU Compiler - lexer, parser, semantic analysis, and AArch64 code generation\n\n"
     "Usage:\n"
     "  citu lex     <program.citu>  [-o tokens_file]\n"
     "  citu parse   <tokens_file>   [-o parse_file] [--trace trace_file] [--grammar file]\n"

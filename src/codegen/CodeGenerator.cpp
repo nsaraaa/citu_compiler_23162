@@ -359,7 +359,13 @@ private:
                 else if (x.op == "label") out << asmLabel(x.result) << ":\n";
                 else if (x.op == "goto") out << "    b " << asmLabel(x.result) << '\n';
                 else if (x.op.rfind("if_",0)==0) {
-                    load(out,x.a,"w9",slots); load(out,x.b,"w10",slots); out << "    cmp w9, w10\n    b." << x.op.substr(3) << ' ' << asmLabel(x.result) << '\n';
+                    load(out,x.a,"w9",slots);
+                    int32_t immediate = 0;
+                    const bool immediateFits = parseInt32(x.b, immediate) && immediate >= 0 &&
+                        (immediate <= 4095 || (immediate % 4096 == 0 && immediate / 4096 <= 4095));
+                    if (immediateFits) out << "    cmp w9, #" << immediate << '\n';
+                    else { load(out,x.b,"w10",slots); out << "    cmp w9, w10\n"; }
+                    out << "    b." << x.op.substr(3) << ' ' << asmLabel(x.result) << '\n';
                 } else if (x.op == "load_field") {
                     out << "    ldr w10, [x29, #-" << slots[x.a]-std::atoi(x.b.c_str())*4 << "]\n"; store(out,x.result,"w10",slots);
                 } else if (x.op == "store_field") {
