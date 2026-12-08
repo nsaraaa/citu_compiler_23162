@@ -359,13 +359,24 @@ private:
                 else if (x.op == "label") out << asmLabel(x.result) << ":\n";
                 else if (x.op == "goto") out << "    b " << asmLabel(x.result) << '\n';
                 else if (x.op.rfind("if_",0)==0) {
-                    load(out,x.a,"w9",slots);
-                    int32_t immediate = 0;
-                    const bool immediateFits = parseInt32(x.b, immediate) && immediate >= 0 &&
-                        (immediate <= 4095 || (immediate % 4096 == 0 && immediate / 4096 <= 4095));
-                    if (immediateFits) out << "    cmp w9, #" << immediate << '\n';
-                    else { load(out,x.b,"w10",slots); out << "    cmp w9, w10\n"; }
-                    out << "    b." << x.op.substr(3) << ' ' << asmLabel(x.result) << '\n';
+                    int32_t left = 0, right = 0;
+                    const bool isEquality = x.op == "if_eq" || x.op == "if_ne";
+                    const bool leftIsZero = parseInt32(x.a, left) && left == 0;
+                    const bool rightIsZero = parseInt32(x.b, right) && right == 0;
+                    if (isEquality && (leftIsZero || rightIsZero)) {
+                        const std::string& value = leftIsZero ? x.b : x.a;
+                        load(out,value,"w9",slots);
+                        out << "    " << (x.op == "if_eq" ? "cbz" : "cbnz")
+                            << " w9, " << asmLabel(x.result) << '\n';
+                    } else {
+                        load(out,x.a,"w9",slots);
+                        int32_t immediate = 0;
+                        const bool immediateFits = parseInt32(x.b, immediate) && immediate >= 0 &&
+                            (immediate <= 4095 || (immediate % 4096 == 0 && immediate / 4096 <= 4095));
+                        if (immediateFits) out << "    cmp w9, #" << immediate << '\n';
+                        else { load(out,x.b,"w10",slots); out << "    cmp w9, w10\n"; }
+                        out << "    b." << x.op.substr(3) << ' ' << asmLabel(x.result) << '\n';
+                    }
                 } else if (x.op == "load_field") {
                     out << "    ldr w10, [x29, #-" << slots[x.a]-std::atoi(x.b.c_str())*4 << "]\n"; store(out,x.result,"w10",slots);
                 } else if (x.op == "store_field") {
