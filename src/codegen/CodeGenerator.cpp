@@ -322,8 +322,19 @@ private:
                 else if (x.op == "call") var(x.result);
             }
             frame = (frame + 15) & ~15;
+            bool leafFunction = true;
+            for (size_t i = begin + 1; i < end; ++i)
+                if (code_[i].op == "call") { leafFunction = false; break; }
+            const bool framelessLeaf = leafFunction && frame == 0;
             const std::string ep = "L_return_" + name;
-            out << "\n.globl _" << name << "\n.p2align 2\n_" << name << ":\n    stp x29, x30, [sp, #-16]!\n    mov x29, sp\n";
+            out << "\n.globl _" << name << "\n.p2align 2\n_" << name << ":\n";
+            if (framelessLeaf) {
+                // No calls and no stack slots: the function can return directly.
+            } else if (leafFunction) {
+                out << "    str x29, [sp, #-16]!\n    mov x29, sp\n";
+            } else {
+                out << "    stp x29, x30, [sp, #-16]!\n    mov x29, sp\n";
+            }
             if (frame) out << "    sub sp, sp, #" << frame << '\n';
             int arg = 0;
             for (size_t i = begin + 1; i < end; ++i) {
@@ -415,7 +426,10 @@ private:
                 else if (x.op == "call") { out << "    bl _" << x.a << '\n'; if(x.result!="-") store(out,x.result,"w0",slots); arg=0; }
                 else if (x.op == "return") { if(x.a!="-") load(out,x.a,"w0",slots); else out << "    mov w0, #0\n"; out << "    b " << ep << '\n'; }
             }
-            out << ep << ":\n    mov sp, x29\n    ldp x29, x30, [sp], #16\n    ret\n";
+            out << ep << ":\n";
+            if (framelessLeaf) out << "    ret\n";
+            else if (leafFunction) out << "    mov sp, x29\n    ldr x29, [sp], #16\n    ret\n";
+            else out << "    mov sp, x29\n    ldp x29, x30, [sp], #16\n    ret\n";
             begin=end+1;
         }
         return static_cast<bool>(out);

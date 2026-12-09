@@ -197,6 +197,8 @@ Conditional comparisons against encodable nonnegative constants use AArch64's
 immediate `cmp` form, avoiding a separate constant load into another register.
 Equality checks against zero use `cbz` or `cbnz`, combining the test and branch
 into one instruction.
+Leaf functions avoid saving and restoring the link register; when they need no
+stack slots, they also omit the stack frame entirely.
 Assignments of a variable to itself (`x = x`) are also removed before
 assembly emission because they do not change the variable's value.
 Comparisons between integer constants are folded too: an always-true branch
