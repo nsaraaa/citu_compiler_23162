@@ -4,6 +4,11 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <cerrno>
+#include <cstring>
+#include <spawn.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 #include "common/Diagnostics.h"
 #include "common/FileUtil.h"
@@ -17,6 +22,8 @@
 
 using namespace citu;
 
+extern char** environ;
+
 namespace {
 
 const char* kDefaultGrammar = "docs/grammar/citu.grammar.txt";
@@ -28,6 +35,7 @@ const char* kUsage =
     "  citu parse   <tokens_file>   [-o parse_file] [--trace trace_file] [--grammar file]\n"
     "  citu semantic <parse_file>   [-o symbols_file] [--typed-out typed_file]\n"
     "  citu codegen  <typed_file>   [-o assembly_file]\n"
+    "  citu assemble <assembly_file> [-o object_file]\n"
     "  citu front   <program.citu>  [--out-dir dir] [--trace] [--grammar file]\n"
     "  citu grammar [-o report_file] [--grammar file]\n\n"
     "Defaults: grammar = docs/grammar/citu.grammar.txt\n"
@@ -151,6 +159,57 @@ int runCodegen(const std::string& typedPath, const std::string& out) {
     return 0;
 }
 
+int runAssemble(const std::string& assemblyPath, const std::string& objectPath) {
+    std::error_code fsError;
+    if (!std::filesystem::is_regular_file(assemblyPath, fsError) || fsError) {
+        std::cerr << "error: assembly input is not a readable file: '" << assemblyPath << "'\n";
+        return 1;
+    }
+
+    fsError.clear();
+    const auto inputCanonical = std::filesystem::weakly_canonical(assemblyPath, fsError);
+    if (fsError) {
+        std::cerr << "error: cannot resolve assembly input path: '" << assemblyPath << "'\n";
+        return 1;
+    }
+    fsError.clear();
+    const auto outputCanonical = std::filesystem::weakly_canonical(objectPath, fsError);
+    if (!fsError && inputCanonical == outputCanonical) {
+        std::cerr << "error: object output must not overwrite the assembly input\n";
+        return 1;
+    }
+
+    makeParentDirs(objectPath);
+    std::vector<std::string> arguments = {
+        "clang", "-c", "-arch", "arm64", assemblyPath, "-o", objectPath
+    };
+    std::vector<char*> argv;
+    argv.reserve(arguments.size() + 1);
+    for (std::string& argument : arguments) argv.push_back(argument.data());
+    argv.push_back(nullptr);
+
+    pid_t child = -1;
+    const int spawnError = posix_spawnp(&child, "clang", nullptr, nullptr, argv.data(), environ);
+    if (spawnError != 0) {
+        std::cerr << "error: cannot start clang assembler: " << std::strerror(spawnError) << "\n";
+        return 1;
+    }
+
+    int status = 0;
+    while (waitpid(child, &status, 0) == -1) {
+        if (errno == EINTR) continue;
+        std::cerr << "error: failed while waiting for clang assembler\n";
+        return 1;
+    }
+    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+        std::cerr << "Object generation failed: clang could not assemble '" << assemblyPath << "'.\n";
+        return 1;
+    }
+
+    std::cout << "[assemble] OK  Mach-O arm64 object -> " << objectPath << "\n";
+    return 0;
+}
+
 int runGrammar(const std::string& out, const std::string& grammarPath) {
     Grammar g;
     std::string err;
@@ -198,6 +257,7 @@ int main(int argc, char* argv[]) {
         out.empty() ? outPath(outDir, stem, ".symbols") : out,
         typedOut.empty() ? outPath(outDir, stem, ".typed") : typedOut);
     if (cmd == "codegen") return runCodegen(input, out.empty() ? outPath(outDir, stem, ".s") : out);
+    if (cmd == "assemble") return runAssemble(input, out.empty() ? outPath(outDir, stem, ".o") : out);
     if (cmd == "front") {
         std::string tokensPath = outPath(outDir, stem, ".tokens");
         if (int rc = runLex(input, tokensPath)) return rc;
