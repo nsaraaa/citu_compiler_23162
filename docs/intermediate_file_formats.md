@@ -8,6 +8,8 @@ Each compiler stage reads one file and writes one file. Default output location 
 | Parser | `build/<name>.tokens` + `docs/grammar/citu.grammar.txt` | `build/<name>.parse` (+ optional `build/<name>.trace`) | `citu parse` |
 | Semantic analysis | `build/<name>.parse` | `build/<name>.symbols`, `build/<name>.typed` | `citu semantic` |
 | Lexer + Parser | `<name>.citu` | all of the above | `citu front` |
+| Code generation | `build/<name>.typed` | `build/<name>.s` | `citu codegen` |
+| Object generation | `build/<name>.s` | `build/<name>.o` (Mach-O arm64 relocatable object) | `citu assemble` |
 | Grammar tool | `docs/grammar/citu.grammar.txt` | report file | `citu grammar` |
 
 Errors are not written to intermediate files; they go to **stderr** as `file:line:col: error [lexer|parser|semantic]: message`. Exit codes: `0` success, `1` source error, `2` usage error, `3` grammar problem.
@@ -217,5 +219,29 @@ and field access, integer arithmetic, relational conditions, `agar`,
 convention for up to eight integer arguments. Unsupported constructs produce
 a code generation error rather than being silently omitted.
 
-## 8. Planned for later phases
-Optimization, object and executable outputs will follow the same one-file-in, one-file-out rule and be documented when implemented.
+## 8. Object generation output – `.o`
+
+The assembler stage reads the saved `.s` assembly file and invokes Apple's
+Clang assembler for `arm64`. It writes a standard Mach-O 64-bit relocatable
+object file. This is a binary format, not a custom text file; it contains
+sections, symbols, and relocation records for the linker.
+
+Use `citu assemble <assembly_file> [-o object_file]`; by default the output is
+`build/<name>.o`. For example:
+
+```text
+citu assemble build/pipeline_demo.s
+[assemble] OK  Mach-O arm64 object -> build/pipeline_demo.o
+```
+
+The object can be inspected with macOS tools such as `file`, `otool -hv`, and
+`nm`. Linking the object into an executable is the next stage.
+
+## 9. Planned linker output – executable
+
+The linker stage will read one or more saved Mach-O object files and write a
+Mach-O arm64 executable. It will use the Clang driver to invoke Apple's system
+linker and provide the macOS startup/runtime pieces. The executable is binary,
+so it is identified with tools such as `file` and run directly. The linker
+command and any runtime-object input format will be documented when that stage
+is implemented.
