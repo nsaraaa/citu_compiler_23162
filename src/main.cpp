@@ -36,6 +36,7 @@ const char* kUsage =
     "  citu semantic <parse_file>   [-o symbols_file] [--typed-out typed_file]\n"
     "  citu codegen  <typed_file>   [-o assembly_file]\n"
     "  citu assemble <assembly_file> [-o object_file]\n"
+    "  citu link     <object_file>... [-o executable]\n"
     "  citu front   <program.citu>  [--out-dir dir] [--trace] [--grammar file]\n"
     "  citu grammar [-o report_file] [--grammar file]\n\n"
     "Defaults: grammar = docs/grammar/citu.grammar.txt\n"
@@ -159,6 +160,34 @@ int runCodegen(const std::string& typedPath, const std::string& out) {
     return 0;
 }
 
+int runClang(const std::vector<std::string>& arguments, const std::string& stageName) {
+    std::vector<char*> argv;
+    argv.reserve(arguments.size() + 1);
+    for (const std::string& argument : arguments)
+        argv.push_back(const_cast<char*>(argument.c_str()));
+    argv.push_back(nullptr);
+
+    pid_t child = -1;
+    const int spawnError = posix_spawnp(&child, "clang", nullptr, nullptr, argv.data(), environ);
+    if (spawnError != 0) {
+        std::cerr << "error: cannot start clang for " << stageName << ": "
+                  << std::strerror(spawnError) << "\n";
+        return 1;
+    }
+
+    int status = 0;
+    while (waitpid(child, &status, 0) == -1) {
+        if (errno == EINTR) continue;
+        std::cerr << "error: failed while waiting for clang during " << stageName << "\n";
+        return 1;
+    }
+    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+        std::cerr << "error: clang failed during " << stageName << "\n";
+        return 1;
+    }
+    return 0;
+}
+
 int runAssemble(const std::string& assemblyPath, const std::string& objectPath) {
     std::error_code fsError;
     if (!std::filesystem::is_regular_file(assemblyPath, fsError) || fsError) {
@@ -180,33 +209,51 @@ int runAssemble(const std::string& assemblyPath, const std::string& objectPath) 
     }
 
     makeParentDirs(objectPath);
-    std::vector<std::string> arguments = {
-        "clang", "-c", "-arch", "arm64", assemblyPath, "-o", objectPath
-    };
-    std::vector<char*> argv;
-    argv.reserve(arguments.size() + 1);
-    for (std::string& argument : arguments) argv.push_back(argument.data());
-    argv.push_back(nullptr);
-
-    pid_t child = -1;
-    const int spawnError = posix_spawnp(&child, "clang", nullptr, nullptr, argv.data(), environ);
-    if (spawnError != 0) {
-        std::cerr << "error: cannot start clang assembler: " << std::strerror(spawnError) << "\n";
-        return 1;
-    }
-
-    int status = 0;
-    while (waitpid(child, &status, 0) == -1) {
-        if (errno == EINTR) continue;
-        std::cerr << "error: failed while waiting for clang assembler\n";
-        return 1;
-    }
-    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        std::cerr << "Object generation failed: clang could not assemble '" << assemblyPath << "'.\n";
-        return 1;
-    }
+    if (runClang({"clang", "-c", "-arch", "arm64", assemblyPath, "-o", objectPath},
+                 "object generation") != 0) return 1;
 
     std::cout << "[assemble] OK  Mach-O arm64 object -> " << objectPath << "\n";
+    return 0;
+}
+
+int runLink(const std::vector<std::string>& objectPaths, const std::string& executablePath) {
+    if (objectPaths.empty()) {
+        std::cerr << "error: linker requires at least one object file\n";
+        return 2;
+    }
+
+    std::error_code fsError;
+    const auto outputCanonical = std::filesystem::weakly_canonical(executablePath, fsError);
+    if (fsError) {
+        std::cerr << "error: cannot resolve executable output path: '" << executablePath << "'\n";
+        return 1;
+    }
+
+    std::vector<std::string> arguments = {"clang", "-arch", "arm64"};
+    for (const std::string& objectPath : objectPaths) {
+        fsError.clear();
+        if (!std::filesystem::is_regular_file(objectPath, fsError) || fsError) {
+            std::cerr << "error: object input is not a readable file: '" << objectPath << "'\n";
+            return 1;
+        }
+        fsError.clear();
+        const auto objectCanonical = std::filesystem::weakly_canonical(objectPath, fsError);
+        if (fsError) {
+            std::cerr << "error: cannot resolve object input path: '" << objectPath << "'\n";
+            return 1;
+        }
+        if (objectCanonical == outputCanonical) {
+            std::cerr << "error: executable output must not overwrite an object input\n";
+            return 1;
+        }
+        arguments.push_back(objectPath);
+    }
+    arguments.push_back("-o");
+    arguments.push_back(executablePath);
+
+    makeParentDirs(executablePath);
+    if (runClang(arguments, "linking") != 0) return 1;
+    std::cout << "[link] OK  Mach-O arm64 executable -> " << executablePath << "\n";
     return 0;
 }
 
@@ -230,7 +277,8 @@ int runGrammar(const std::string& out, const std::string& grammarPath) {
 int main(int argc, char* argv[]) {
     if (argc < 2) { std::cout << kUsage; return 2; }
     std::string cmd = argv[1];
-    std::string input, out, typedOut, outDir = "build", trace, grammarPath = kDefaultGrammar;
+    std::vector<std::string> inputs;
+    std::string out, typedOut, outDir = "build", trace, grammarPath = kDefaultGrammar;
     bool traceFlag = false;
 
     for (int i = 2; i < argc; ++i) {
@@ -243,12 +291,18 @@ int main(int argc, char* argv[]) {
             if (cmd == "parse" && i + 1 < argc) trace = argv[++i];
             else traceFlag = true;
         }
-        else if (!a.empty() && a[0] != '-') input = a;
+        else if (!a.empty() && a[0] != '-') inputs.push_back(a);
         else { std::cerr << "unknown option: " << a << "\n" << kUsage; return 2; }
     }
 
     if (cmd == "grammar") return runGrammar(out, grammarPath);
-    if (input.empty()) { std::cout << kUsage; return 2; }
+    if (cmd == "link") {
+        if (inputs.empty()) { std::cout << kUsage; return 2; }
+        const std::string stem = fileStem(inputs.front());
+        return runLink(inputs, out.empty() ? outPath(outDir, stem, "") : out);
+    }
+    if (inputs.size() != 1) { std::cout << kUsage; return 2; }
+    const std::string& input = inputs.front();
     std::string stem = fileStem(input);
 
     if (cmd == "lex")   return runLex(input, out.empty() ? outPath(outDir, stem, ".tokens") : out);

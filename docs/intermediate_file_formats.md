@@ -1,6 +1,8 @@
 # Intermediate File Formats
 
-Each compiler stage reads one file and writes one file. Default output location is `build/`.
+Each compiler stage reads saved files and writes its output file. Most stages
+have one input; the linker accepts multiple saved object files. Default output
+location is `build/`.
 
 | Stage | Input | Output | Command |
 |---|---|---|---|
@@ -10,9 +12,13 @@ Each compiler stage reads one file and writes one file. Default output location 
 | Lexer + Parser | `<name>.citu` | all of the above | `citu front` |
 | Code generation | `build/<name>.typed` | `build/<name>.s` | `citu codegen` |
 | Object generation | `build/<name>.s` | `build/<name>.o` (Mach-O arm64 relocatable object) | `citu assemble` |
+| Linking | One or more `build/*.o` files | `build/<name>` (Mach-O arm64 executable) | `citu link` |
 | Grammar tool | `docs/grammar/citu.grammar.txt` | report file | `citu grammar` |
 
-Errors are not written to intermediate files; they go to **stderr** as `file:line:col: error [lexer|parser|semantic]: message`. Exit codes: `0` success, `1` source error, `2` usage error, `3` grammar problem.
+Errors are not written to intermediate files. Lexer, parser, and semantic
+diagnostics use `file:line:col: error [stage]: message`; assembler and linker
+tool errors are printed to stderr. Exit codes: `0` success, `1` source or tool
+failure, `2` usage error, `3` grammar problem.
 
 ## 1. Lexer output – `.tokens`
 
@@ -237,11 +243,32 @@ citu assemble build/pipeline_demo.s
 The object can be inspected with macOS tools such as `file`, `otool -hv`, and
 `nm`. Linking the object into an executable is the next stage.
 
-## 9. Planned linker output – executable
+## 9. Linker output – executable
 
-The linker stage will read one or more saved Mach-O object files and write a
-Mach-O arm64 executable. It will use the Clang driver to invoke Apple's system
-linker and provide the macOS startup/runtime pieces. The executable is binary,
-so it is identified with tools such as `file` and run directly. The linker
-command and any runtime-object input format will be documented when that stage
-is implemented.
+The linker reads one or more saved Mach-O 64-bit ARM64 relocatable object
+files (`.o`) and writes one Mach-O 64-bit ARM64 executable. These are standard
+binary Mach-O formats; this stage does not define a custom text representation
+or serialize the executable as text. The command invokes Apple's Clang driver,
+which calls the system linker and supplies the normal macOS startup/runtime
+pieces. The output can be identified with `file` and run directly.
+
+Use `citu link <object_file>... [-o executable]`. With no `-o`, the output is
+`build/<name>`, using the first object's filename stem. For example:
+
+```text
+citu link build/pipeline_demo.o
+[link] OK  Mach-O arm64 executable -> build/pipeline_demo
+```
+
+Multiple objects can be provided as separate file arguments:
+
+```text
+citu link build/main.o build/math.o -o build/program
+```
+
+Each input must be an existing regular file. The linker rejects a missing
+input, an output path that resolves to one of the input objects, or a missing
+object list. A missing object list is a usage error (exit code `2`); input,
+output-path, and Clang linker failures return exit code `1`. Clang's diagnostics
+for unresolved symbols, incompatible architectures, or unavailable toolchain
+components are printed to stderr. Successful linking prints the output path.
