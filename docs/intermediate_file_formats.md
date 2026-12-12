@@ -245,10 +245,12 @@ The object can be inspected with macOS tools such as `file`, `otool -hv`, and
 
 ## 9. Linker output – executable
 
-The linker reads one or more saved Mach-O object files and writes a Mach-O
-arm64 executable. It invokes Apple's Clang driver, which invokes the system
-linker and supplies the normal macOS startup/runtime pieces. The executable is
-binary, so it is identified with tools such as `file` and run directly.
+The linker reads one or more saved Mach-O 64-bit ARM64 relocatable object
+files (`.o`) and writes one Mach-O 64-bit ARM64 executable. These are standard
+binary Mach-O formats; this stage does not define a custom text representation
+or serialize the executable as text. The command invokes Apple's Clang driver,
+which calls the system linker and supplies the normal macOS startup/runtime
+pieces. The output can be identified with `file` and run directly.
 
 Use `citu link <object_file>... [-o executable]`. With no `-o`, the output is
 `build/<name>`, using the first object's filename stem. For example:
@@ -264,6 +266,9 @@ Multiple objects can be provided as separate file arguments:
 citu link build/main.o build/math.o -o build/program
 ```
 
-The linker reports missing inputs and passes unresolved-symbol or incompatible
-architecture errors from Clang to stderr. It rejects an output path that would
-overwrite one of its object inputs.
+Each input must be an existing regular file. The linker rejects a missing
+input, an output path that resolves to one of the input objects, or a missing
+object list. A missing object list is a usage error (exit code `2`); input,
+output-path, and Clang linker failures return exit code `1`. Clang's diagnostics
+for unresolved symbols, incompatible architectures, or unavailable toolchain
+components are printed to stderr. Successful linking prints the output path.
