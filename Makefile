@@ -23,6 +23,7 @@ $(TARGET): $(SOURCES)
 test: $(TARGET)
 	@echo "Running CITU compiler tests..."
 	@bash scripts/smoke_test.sh $(TARGET)
+	@bash scripts/linker_test.sh $(TARGET)
 
 clean:
 	@rm -rf bin build
