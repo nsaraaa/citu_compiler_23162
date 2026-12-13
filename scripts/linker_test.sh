@@ -7,58 +7,135 @@ TARGET="${1:-bin/citu}"
 if [[ "$TARGET" != /* ]]; then
 	TARGET="$ROOT_DIR/$TARGET"
 fi
-TEMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/citu-linker-test.XXXXXX")"
 
-cleanup() {
-	rm -rf "$TEMP_DIR"
+mkdir -p "$ROOT_DIR/build"
+RUN_DIR="$(mktemp -d "$ROOT_DIR/build/linker-test.XXXXXX")"
+REPORT="$RUN_DIR/report.txt"
+SOURCE="$ROOT_DIR/docs/examples/codegen/pipeline_demo.citu"
+
+say() {
+	printf '%s\n' "$*" | tee -a "$REPORT"
 }
-trap cleanup EXIT
 
 fail() {
-	echo "FAIL: $1" >&2
+	say "    FAIL: $1"
+	say "    Report preserved at: $REPORT"
 	exit 1
 }
 
+run_stage() {
+	label="$1"
+	shift
+	say ""
+	say "$label"
+	printf '    Command:' | tee -a "$REPORT"
+	printf ' %q' "$@" | tee -a "$REPORT"
+	say ""
+	if output="$("$@" 2>&1)"; then
+		status=0
+	else
+		status=$?
+	fi
+	if [[ -n "$output" ]]; then
+		printf '%s\n' "$output" | tee -a "$REPORT"
+	fi
+	if [[ "$status" -ne 0 ]]; then
+		fail "$label failed with exit status $status"
+	fi
+}
+
 if [[ ! -x "$TARGET" ]]; then
-	fail "compiler not found or not executable: $TARGET"
+	echo "FAIL: compiler not found or not executable: $TARGET" >&2
+	exit 1
 fi
 
-SOURCE="$ROOT_DIR/docs/examples/codegen/pipeline_demo.citu"
+cat > "$REPORT" <<EOF
+============================================================
+                 CITU LINKER TEST RUN
+============================================================
 
-"$TARGET" lex "$SOURCE" -o "$TEMP_DIR/demo.tokens" >/dev/null || fail "lex sample program"
-"$TARGET" parse "$TEMP_DIR/demo.tokens" -o "$TEMP_DIR/demo.parse" >/dev/null || fail "parse sample program"
-"$TARGET" semantic "$TEMP_DIR/demo.parse" -o "$TEMP_DIR/demo.symbols" \
-	--typed-out "$TEMP_DIR/demo.typed" >/dev/null || fail "analyze sample program"
-"$TARGET" codegen "$TEMP_DIR/demo.typed" -o "$TEMP_DIR/demo.s" >/dev/null || fail "generate sample assembly"
-"$TARGET" assemble "$TEMP_DIR/demo.s" -o "$TEMP_DIR/demo.o" >/dev/null || fail "assemble sample object"
-"$TARGET" link "$TEMP_DIR/demo.o" -o "$TEMP_DIR/demo" >/dev/null || fail "link sample executable"
+Input program: $SOURCE
+Preserved run directory: $RUN_DIR
+Report file: $REPORT
+Target: macOS ARM64 (Apple Silicon)
+EOF
+cat "$REPORT"
 
-file_info="$(file "$TEMP_DIR/demo")"
-if ! grep -Eq 'Mach-O 64-bit executable arm64' <<< "$file_info"; then
-	fail "linked output is not a Mach-O ARM64 executable: $file_info"
+run_stage "[1] LEXICAL ANALYSIS" \
+	"$TARGET" lex "$SOURCE" -o "$RUN_DIR/demo.tokens"
+say "    Token file: $RUN_DIR/demo.tokens"
+say "    Tokens generated (excluding EOF): $(awk '!/^#/ && NF && $5 != "EOF" { count++ } END { print count+0 }' "$RUN_DIR/demo.tokens")"
+say "    Token records stored (including EOF): $(awk '!/^#/ && NF { count++ } END { print count+0 }' "$RUN_DIR/demo.tokens")"
+say "    Token file excerpt:"
+sed -n '1,14p' "$RUN_DIR/demo.tokens" | tee -a "$REPORT"
+
+run_stage "[2] SYNTAX ANALYSIS" \
+	"$TARGET" parse "$RUN_DIR/demo.tokens" -o "$RUN_DIR/demo.parse"
+say "    Parse tree file: $RUN_DIR/demo.parse"
+say "    Parse tree excerpt:"
+sed -n '1,24p' "$RUN_DIR/demo.parse" | tee -a "$REPORT"
+
+run_stage "[3] SEMANTIC ANALYSIS" \
+	"$TARGET" semantic "$RUN_DIR/demo.parse" -o "$RUN_DIR/demo.symbols" \
+	--typed-out "$RUN_DIR/demo.typed"
+say "    Symbol table: $RUN_DIR/demo.symbols"
+say "    Typed tree: $RUN_DIR/demo.typed"
+say "    Symbol table contents:"
+cat "$RUN_DIR/demo.symbols" | tee -a "$REPORT"
+
+run_stage "[4] CODE GENERATION AND CURRENT OPTIMIZATIONS" \
+	"$TARGET" codegen "$RUN_DIR/demo.typed" -o "$RUN_DIR/demo.s"
+say "    Assembly file: $RUN_DIR/demo.s"
+say "    Simple and ARM64 optimizations are currently applied inside code generation."
+say "    Generated assembly:"
+cat "$RUN_DIR/demo.s" | tee -a "$REPORT"
+
+run_stage "[5] OBJECT GENERATION" \
+	"$TARGET" assemble "$RUN_DIR/demo.s" -o "$RUN_DIR/demo.o"
+say "    Object file format: $(file "$RUN_DIR/demo.o")"
+
+run_stage "[6] LINKING" \
+	"$TARGET" link "$RUN_DIR/demo.o" -o "$RUN_DIR/demo"
+say "    Executable format: $(file "$RUN_DIR/demo")"
+if ! file "$RUN_DIR/demo" | grep -Eq 'Mach-O 64-bit executable arm64'; then
+	fail "linked output is not a Mach-O ARM64 executable"
 fi
-echo "PASS: linker produces a Mach-O ARM64 executable"
 
-if "$TEMP_DIR/demo"; then
-	echo "PASS: linked sample executable runs successfully"
+say ""
+say "[7] RUNNING EXECUTABLE"
+if program_output="$("$RUN_DIR/demo" 2>&1)"; then
+	program_status=0
 else
-	status=$?
-	fail "linked sample executable exited with status $status"
+	program_status=$?
+fi
+say "    Exit status: $program_status"
+if [[ -n "$program_output" ]]; then
+	say "    Program output:"
+	printf '%s\n' "$program_output" | tee -a "$REPORT"
+else
+	say "    Program output: <no stdout; this sample program is silent>"
+fi
+if [[ "$program_status" -ne 0 ]]; then
+	fail "sample executable returned a nonzero exit status"
 fi
 
-if "$TARGET" link "$TEMP_DIR/missing.o" -o "$TEMP_DIR/missing" \
-	>"$TEMP_DIR/missing.log" 2>&1; then
+say ""
+say "[8] MISSING OBJECT FILE ERROR CASE"
+if missing_output="$("$TARGET" link "$RUN_DIR/missing.o" -o "$RUN_DIR/missing" 2>&1)"; then
 	fail "link unexpectedly accepted a missing object file"
 else
-	status=$?
-	if [[ "$status" -ne 1 ]] || ! grep -q "object input is not a readable file" "$TEMP_DIR/missing.log"; then
-		cat "$TEMP_DIR/missing.log" >&2
-		fail "missing object did not produce the expected linker error"
-	fi
+	missing_status=$?
 fi
-echo "PASS: linker reports a missing object file"
+printf '%s\n' "$missing_output" | tee -a "$REPORT"
+if [[ "$missing_status" -ne 1 ]] ||
+	! grep -q "object input is not a readable file" <<< "$missing_output"; then
+	fail "missing object did not produce the expected error"
+fi
+say "    PASS: missing object file was rejected (exit $missing_status)"
 
-cat > "$TEMP_DIR/unresolved.s" <<'ASM'
+say ""
+say "[9] UNRESOLVED SYMBOL ERROR CASE"
+cat > "$RUN_DIR/unresolved.s" <<'ASM'
 .section __TEXT,__text,regular,pure_instructions
 .globl _main
 .p2align 2
@@ -67,19 +144,46 @@ _main:
     mov w0, #0
     ret
 ASM
-
-"$TARGET" assemble "$TEMP_DIR/unresolved.s" -o "$TEMP_DIR/unresolved.o" \
-	>/dev/null || fail "assemble unresolved-symbol fixture"
-if "$TARGET" link "$TEMP_DIR/unresolved.o" -o "$TEMP_DIR/unresolved" \
-	>"$TEMP_DIR/unresolved.log" 2>&1; then
+run_stage "    Assembling unresolved-symbol fixture" \
+	"$TARGET" assemble "$RUN_DIR/unresolved.s" -o "$RUN_DIR/unresolved.o"
+if unresolved_output="$("$TARGET" link "$RUN_DIR/unresolved.o" \
+	-o "$RUN_DIR/unresolved" 2>&1)"; then
 	fail "link unexpectedly accepted an unresolved symbol"
 else
-	status=$?
-	if [[ "$status" -ne 1 ]] || ! grep -q "citu_link_test_missing_symbol" "$TEMP_DIR/unresolved.log"; then
-		cat "$TEMP_DIR/unresolved.log" >&2
-		fail "unresolved symbol did not produce the expected linker error"
-	fi
+	unresolved_status=$?
 fi
-echo "PASS: linker reports an unresolved symbol"
+printf '%s\n' "$unresolved_output" | tee -a "$REPORT"
+if [[ "$unresolved_status" -ne 1 ]] ||
+	! grep -q "citu_link_test_missing_symbol" <<< "$unresolved_output"; then
+	fail "unresolved symbol did not produce the expected error"
+fi
+say "    PASS: unresolved symbol was reported (exit $unresolved_status)"
 
-echo "All linker tests passed."
+say ""
+say "============================================================"
+say "                   COMPILATION SUMMARY"
+say "============================================================"
+say "Lexer                  PASS"
+say "Parser                 PASS"
+say "Semantic Analysis      PASS"
+say "Code Generation        PASS"
+say "Object Generation      PASS"
+say "Linker                 PASS"
+say "Executable Run         PASS (exit $program_status)"
+say "Missing Object Check   PASS"
+say "Unresolved Symbol      PASS"
+say ""
+say "Generated files:"
+say "    $RUN_DIR/demo.tokens"
+say "    $RUN_DIR/demo.parse"
+say "    $RUN_DIR/demo.symbols"
+say "    $RUN_DIR/demo.typed"
+say "    $RUN_DIR/demo.s"
+say "    $RUN_DIR/demo.o"
+say "    $RUN_DIR/demo  (executable)"
+say "    $RUN_DIR/unresolved.s and $RUN_DIR/unresolved.o  (error fixture)"
+say "    $REPORT"
+say ""
+say "Generated files are preserved in: $RUN_DIR"
+say "Detailed report: $REPORT"
+say "============================================================"
