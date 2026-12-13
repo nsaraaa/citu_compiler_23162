@@ -160,6 +160,25 @@ fi
 say "    PASS: unresolved symbol was reported (exit $unresolved_status)"
 
 say ""
+say "[10] END-TO-END BUILD COMMAND"
+PIPELINE_DIR="$RUN_DIR/full-pipeline"
+run_stage "    Running citu build" \
+	"$TARGET" build "$SOURCE" --out-dir "$PIPELINE_DIR"
+for artifact in .tokens .parse .symbols .typed .s .o; do
+	if [[ ! -f "$PIPELINE_DIR/pipeline_demo$artifact" ]]; then
+		fail "end-to-end build did not produce $PIPELINE_DIR/pipeline_demo$artifact"
+	fi
+done
+if [[ ! -f "$PIPELINE_DIR/pipeline_demo" ]] ||
+	! file "$PIPELINE_DIR/pipeline_demo" | grep -Eq 'Mach-O 64-bit executable arm64'; then
+	fail "end-to-end build did not produce a Mach-O ARM64 executable"
+fi
+if ! "$PIPELINE_DIR/pipeline_demo"; then
+	fail "end-to-end executable failed to run"
+fi
+say "    PASS: citu build saved all intermediate files and ran its executable"
+
+say ""
 say "============================================================"
 say "                   COMPILATION SUMMARY"
 say "============================================================"
@@ -172,6 +191,7 @@ say "Linker                 PASS"
 say "Executable Run         PASS (exit $program_status)"
 say "Missing Object Check   PASS"
 say "Unresolved Symbol      PASS"
+say "End-to-End Build       PASS"
 say ""
 say "Generated files:"
 say "    $RUN_DIR/demo.tokens"
@@ -182,6 +202,7 @@ say "    $RUN_DIR/demo.s"
 say "    $RUN_DIR/demo.o"
 say "    $RUN_DIR/demo  (executable)"
 say "    $RUN_DIR/unresolved.s and $RUN_DIR/unresolved.o  (error fixture)"
+say "    $PIPELINE_DIR/  (outputs from citu build)"
 say "    $REPORT"
 say ""
 say "Generated files are preserved in: $RUN_DIR"

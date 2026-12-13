@@ -37,6 +37,7 @@ const char* kUsage =
     "  citu codegen  <typed_file>   [-o assembly_file]\n"
     "  citu assemble <assembly_file> [-o object_file]\n"
     "  citu link     <object_file>... [-o executable]\n"
+    "  citu build    <program.citu> [--out-dir dir] [-o executable] [--trace] [--grammar file]\n"
     "  citu front   <program.citu>  [--out-dir dir] [--trace] [--grammar file]\n"
     "  citu grammar [-o report_file] [--grammar file]\n\n"
     "Defaults: grammar = docs/grammar/citu.grammar.txt\n"
@@ -257,6 +258,30 @@ int runLink(const std::vector<std::string>& objectPaths, const std::string& exec
     return 0;
 }
 
+int runBuild(const std::string& sourcePath, const std::string& outDir,
+             const std::string& executableOut, bool trace, const std::string& grammarPath) {
+    const std::string stem = fileStem(sourcePath);
+    const std::string tokensPath = outPath(outDir, stem, ".tokens");
+    const std::string parsePath = outPath(outDir, stem, ".parse");
+    const std::string symbolsPath = outPath(outDir, stem, ".symbols");
+    const std::string typedPath = outPath(outDir, stem, ".typed");
+    const std::string assemblyPath = outPath(outDir, stem, ".s");
+    const std::string objectPath = outPath(outDir, stem, ".o");
+    const std::string executablePath = executableOut.empty()
+        ? outPath(outDir, stem, "") : executableOut;
+
+    std::cout << "[build] Starting file-based pipeline for " << sourcePath << "\n";
+    if (int rc = runLex(sourcePath, tokensPath)) return rc;
+    if (int rc = runParse(tokensPath, parsePath,
+                          trace ? outPath(outDir, stem, ".trace") : "", grammarPath)) return rc;
+    if (int rc = runSemantic(parsePath, symbolsPath, typedPath)) return rc;
+    if (int rc = runCodegen(typedPath, assemblyPath)) return rc;
+    if (int rc = runAssemble(assemblyPath, objectPath)) return rc;
+    if (int rc = runLink({objectPath}, executablePath)) return rc;
+    std::cout << "[build] COMPLETE  executable -> " << executablePath << "\n";
+    return 0;
+}
+
 int runGrammar(const std::string& out, const std::string& grammarPath) {
     Grammar g;
     std::string err;
@@ -305,6 +330,7 @@ int main(int argc, char* argv[]) {
     const std::string& input = inputs.front();
     std::string stem = fileStem(input);
 
+    if (cmd == "build") return runBuild(input, outDir, out, traceFlag, grammarPath);
     if (cmd == "lex")   return runLex(input, out.empty() ? outPath(outDir, stem, ".tokens") : out);
     if (cmd == "parse") return runParse(input, out.empty() ? outPath(outDir, stem, ".parse") : out, trace, grammarPath);
     if (cmd == "semantic") return runSemantic(input,
