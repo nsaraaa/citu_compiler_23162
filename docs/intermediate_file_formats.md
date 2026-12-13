@@ -13,6 +13,7 @@ location is `build/`.
 | Code generation | `build/<name>.typed` | `build/<name>.s` | `citu codegen` |
 | Object generation | `build/<name>.s` | `build/<name>.o` (Mach-O arm64 relocatable object) | `citu assemble` |
 | Linking | One or more `build/*.o` files | `build/<name>` (Mach-O arm64 executable) | `citu link` |
+| End-to-end build | `<name>.citu` | all intermediate files and executable | `citu build` |
 | Grammar tool | `docs/grammar/citu.grammar.txt` | report file | `citu grammar` |
 
 Errors are not written to intermediate files. Lexer, parser, and semantic
@@ -272,3 +273,24 @@ object list. A missing object list is a usage error (exit code `2`); input,
 output-path, and Clang linker failures return exit code `1`. Clang's diagnostics
 for unresolved symbols, incompatible architectures, or unavailable toolchain
 components are printed to stderr. Successful linking prints the output path.
+
+## 10. End-to-end pipeline
+
+Use `citu build <program.citu> [--out-dir dir] [-o executable] [--trace]
+[--grammar file]` to run the saved-file pipeline:
+
+```text
+source.citu
+  -> source.tokens
+  -> source.parse
+  -> source.symbols and source.typed
+  -> source.s
+  -> source.o
+  -> source (Mach-O arm64 executable)
+```
+
+The default output directory is `build/`. Each phase reads the previous
+phase's file from that directory; no phase receives the previous phase's data
+through an in-memory pipeline. `--trace` additionally writes
+`<out-dir>/<name>.trace`, and `-o` chooses the final executable path. The build
+stops on the first failing stage and returns that stage's error code.
